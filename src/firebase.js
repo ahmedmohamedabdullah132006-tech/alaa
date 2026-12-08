@@ -7,7 +7,7 @@ import { getAuth } from 'firebase/auth';
 import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
-  "apiKey": "AIzaSyDHTRstWJNbtisiujw_dBMhrUHcv7GylVo",
+  "apiKey": "AIzaSyB19LbDGCRC4Dzwpj_Ocmz9edieSV68x-g",
   "authDomain": "processing-hub-93f97.firebaseapp.com",
   "projectId": "processing-hub-93f97",
   "storageBucket": "processing-hub-93f97.firebasestorage.app",
