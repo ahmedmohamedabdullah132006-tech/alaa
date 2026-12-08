@@ -327,16 +327,24 @@ async function loadMessageReads() {
       const r = d.data();
       if (r.at && r.at.toDate) reads.push(r);
     });
-    total.textContent = `عدد القراءات: ${reads.length}`;
+    // Reads logged before tagging have no `who` — they count as Alaa's.
+    const whoOf = (r) => (r.who === 'ahmed' ? 'ahmed' : 'alaa');
+    const alaaCount = reads.filter((r) => whoOf(r) === 'alaa').length;
+    const ahmedCount = reads.length - alaaCount;
+    total.textContent = `قراءات آلاء: ${alaaCount} · قراءات أحمد: ${ahmedCount}`;
     if (!reads.length) {
       list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
       return;
     }
     reads.forEach((r) => {
+      const who = whoOf(r);
       const div = document.createElement('div');
       div.className = 'vip-item';
+      const tag = document.createElement('span');
+      tag.className = 'vip-tag ' + (who === 'ahmed' ? 'vip-tag-ahmed' : 'vip-tag-alaa');
+      tag.textContent = who === 'ahmed' ? 'أحمد' : 'آلاء';
       const dayLabel = r.day ? `رسالة اليوم ${r.day}` : 'رسالة اليوم';
-      div.textContent = `${dayLabel} — ${fmtCairo.format(r.at.toDate())}`;
+      div.append(tag, document.createTextNode(`${dayLabel} — ${fmtCairo.format(r.at.toDate())}`));
       list.appendChild(div);
     });
   } catch {
