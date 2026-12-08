@@ -22,10 +22,12 @@ let remoteMessages = new Map(); // dayNumber -> text
 let poemsCache = [];
 let photosCache = [];
 
-// Read-receipt button visibility state. The button is for Alaa only —
-// it must never be shown to the admin (he once tapped it while testing
-// and recorded a read as if it were hers). It stays hidden until the
-// visitor is confirmed NOT to be the admin (see resolveReadButton()).
+// Read-receipt buttons visibility state. There are TWO buttons under
+// today's message, one per person, and each is shown ONLY to its owner:
+// Alaa's ("سجّلي قراءة الرسالة") for a non-admin visitor, Ahmed's
+// ("سجّل قراءتي") for the admin. Neither is shown while identity is
+// still being determined (see resolveReadButton()). A read can never be
+// recorded for the wrong person.
 let readButtonAdmin = false;
 let readButtonResolved = false;
 let readButtonResolveStarted = false;
@@ -33,8 +35,8 @@ let readButtonResolveStarted = false;
 // Session state only (drives visit/photo tagging, never any admin UI).
 onAuthStateChanged(auth, (user) => {
   isAdmin = !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
-  // Late admin session restore: hide the read button even if it was
-  // briefly shown while Auth was still settling.
+  // Late admin session restore: switch to Ahmed's own read button even
+  // if Alaa's was briefly shown while Auth was still settling.
   if (isAdmin) {
     readButtonAdmin = true;
     readButtonResolved = true;
@@ -103,12 +105,17 @@ function cairoDateString(d = new Date()) {
   }).format(d);
 }
 const readKeyFor = (dateStr) => `cinderella_read_${dateStr}`;
+// Ahmed's own key — deliberately different from Alaa's, so his earlier
+// test tap (doc deleted, key possibly still set on his device) can never
+// block his new button.
+const readKeyAhmedFor = (dateStr) => `cinderella_read_ahmed_${dateStr}`;
 
-// Resolve whether the read-receipt button may be shown. Same pattern
-// as logVisit(): the admin-device flag is checked synchronously, Auth
-// state is awaited with the ~1.5s fallback. While undecided the button
-// stays hidden; it appears only once the visitor is confirmed NOT to be
-// the admin. Once resolved as admin, it never shows again.
+// Resolve which read-receipt button may be shown. Same pattern as
+// logVisit(): the admin-device flag is checked synchronously, Auth state
+// is awaited with the ~1.5s fallback. While undecided NEITHER button is
+// shown; once resolved, exactly one appears — Ahmed's for the admin,
+// Alaa's for everyone else. Once resolved as admin, Alaa's button never
+// shows again.
 function resolveReadButton() {
   if (readButtonResolveStarted) return;
   readButtonResolveStarted = true;
@@ -154,32 +161,67 @@ function resolveReadButton() {
 function updateReadButton() {
   const btn = $('markReadBtn');
   const done = $('readDoneMsg');
-  if (!btn || !done) return;
-  // Admin — or still deciding: the whole read-receipt UI stays hidden.
-  if (readButtonAdmin || !readButtonResolved) {
+  const btnAhmed = $('markReadAhmedBtn');
+  const doneAhmed = $('readDoneAhmedMsg');
+  if (!btn || !done || !btnAhmed || !doneAhmed) return;
+  // Still deciding who the visitor is: NEITHER button is shown.
+  if (!readButtonResolved) {
+    btn.classList.add('hidden');
+    done.classList.add('hidden');
+    btnAhmed.classList.add('hidden');
+    doneAhmed.classList.add('hidden');
+    return;
+  }
+  if (readButtonAdmin) {
+    // Ahmed's own button only — Alaa's stays hidden.
+    let recorded = false;
+    try { recorded = !!localStorage.getItem(readKeyAhmedFor(cairoDateString())); } catch { /* ignore */ }
+    btnAhmed.classList.toggle('hidden', recorded);
+    doneAhmed.classList.toggle('hidden', !recorded);
     btn.classList.add('hidden');
     done.classList.add('hidden');
     return;
   }
+  // Alaa's button only — Ahmed's stays hidden.
   let recorded = false;
   try { recorded = !!localStorage.getItem(readKeyFor(cairoDateString())); } catch { /* ignore */ }
   btn.classList.toggle('hidden', recorded);
   done.classList.toggle('hidden', !recorded);
+  btnAhmed.classList.add('hidden');
+  doneAhmed.classList.add('hidden');
 }
 
 $('markReadBtn').addEventListener('click', async () => {
   const btn = $('markReadBtn');
-  // Belt-and-braces: the button is hidden for the admin, but never write
-  // a read if this is the admin anyway.
+  // Belt-and-braces: this button belongs to Alaa only — never write
+  // a read if this is the admin.
   if (readButtonAdmin || isAdminDevice() || isAdminUser(auth.currentUser)) return;
   const { dayNumber } = todayMessage(new Date());
   const dateStr = cairoDateString();
   btn.disabled = true;
   try {
     await addDoc(collection(db, 'message_reads'), {
-      at: serverTimestamp(), day: dayNumber, date: dateStr,
+      at: serverTimestamp(), day: dayNumber, date: dateStr, who: 'alaa',
     });
     try { localStorage.setItem(readKeyFor(dateStr), '1'); } catch { /* ignore */ }
+  } catch { /* silent — rules may block until they are opened for message_reads */ }
+  updateReadButton();
+  btn.disabled = false;
+});
+
+$('markReadAhmedBtn').addEventListener('click', async () => {
+  const btn = $('markReadAhmedBtn');
+  // Belt-and-braces: this button belongs to Ahmed only — never write
+  // a read if this is not the admin.
+  if (!readButtonAdmin && !isAdminDevice() && !isAdminUser(auth.currentUser)) return;
+  const { dayNumber } = todayMessage(new Date());
+  const dateStr = cairoDateString();
+  btn.disabled = true;
+  try {
+    await addDoc(collection(db, 'message_reads'), {
+      at: serverTimestamp(), day: dayNumber, date: dateStr, who: 'ahmed',
+    });
+    try { localStorage.setItem(readKeyAhmedFor(dateStr), '1'); } catch { /* ignore */ }
   } catch { /* silent — rules may block until they are opened for message_reads */ }
   updateReadButton();
   btn.disabled = false;
