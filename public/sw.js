@@ -2,7 +2,7 @@
 // Content (messages/poems/photos) always comes live from Firestore.
 const CACHE = 'alaa-world-v1';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './admin.html'])).catch(() => {}));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
