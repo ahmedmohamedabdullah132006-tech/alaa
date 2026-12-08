@@ -86,7 +86,7 @@ label { display: block; font-size: 14px; color: var(--muted); margin-top: 12px; 
 .poem .meta { color: var(--muted); font-size: 12px; margin-top: 8px; }
 .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; border: 1px solid var(--card-border); cursor: pointer; display: block; }
-/* sweet word under each photo — calm rose caption */
+/* dua under each photo — calm rose caption */
 .photo-item { margin: 0; }
 .photo-caption { color: var(--rose); font-size: 13px; line-height: 1.7; text-align: center; padding: 6px 4px 0; }
 .photo-admin-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }

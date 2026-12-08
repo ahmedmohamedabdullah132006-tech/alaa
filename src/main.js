@@ -22,9 +22,24 @@ let remoteMessages = new Map(); // dayNumber -> text
 let poemsCache = [];
 let photosCache = [];
 
+// Read-receipt button visibility state. The button is for Alaa only —
+// it must never be shown to the admin (he once tapped it while testing
+// and recorded a read as if it were hers). It stays hidden until the
+// visitor is confirmed NOT to be the admin (see resolveReadButton()).
+let readButtonAdmin = false;
+let readButtonResolved = false;
+let readButtonResolveStarted = false;
+
 // Session state only (drives visit/photo tagging, never any admin UI).
 onAuthStateChanged(auth, (user) => {
   isAdmin = !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
+  // Late admin session restore: hide the read button even if it was
+  // briefly shown while Auth was still settling.
+  if (isAdmin) {
+    readButtonAdmin = true;
+    readButtonResolved = true;
+    updateReadButton();
+  }
 });
 
 // ---------- navigation ----------
@@ -89,10 +104,63 @@ function cairoDateString(d = new Date()) {
 }
 const readKeyFor = (dateStr) => `cinderella_read_${dateStr}`;
 
+// Resolve whether the read-receipt button may be shown. Same pattern
+// as logVisit(): the admin-device flag is checked synchronously, Auth
+// state is awaited with the ~1.5s fallback. While undecided the button
+// stays hidden; it appears only once the visitor is confirmed NOT to be
+// the admin. Once resolved as admin, it never shows again.
+function resolveReadButton() {
+  if (readButtonResolveStarted) return;
+  readButtonResolveStarted = true;
+  if (isAdminDevice()) {
+    readButtonAdmin = true;
+    readButtonResolved = true;
+    updateReadButton();
+    return;
+  }
+  try {
+    if (isAdminUser(auth.currentUser)) {
+      readButtonAdmin = true;
+      readButtonResolved = true;
+      updateReadButton();
+      return;
+    }
+    let unsub = null;
+    const timer = setTimeout(() => {
+      if (unsub) { unsub(); unsub = null; }
+      if (isAdminUser(auth.currentUser) || isAdminDevice()) {
+        readButtonAdmin = true;
+      }
+      readButtonResolved = true;
+      updateReadButton();
+    }, 1500);
+    unsub = onAuthStateChanged(auth, (user) => {
+      if (isAdminUser(user)) {
+        clearTimeout(timer);
+        if (unsub) { unsub(); unsub = null; }
+        readButtonAdmin = true;
+        readButtonResolved = true;
+        updateReadButton();
+      }
+      // Signed out so far: keep waiting for the timeout — the session may
+      // still be restoring. A genuine visitor gets the button then.
+    });
+  } catch {
+    readButtonResolved = true;
+    updateReadButton();
+  }
+}
+
 function updateReadButton() {
   const btn = $('markReadBtn');
   const done = $('readDoneMsg');
   if (!btn || !done) return;
+  // Admin — or still deciding: the whole read-receipt UI stays hidden.
+  if (readButtonAdmin || !readButtonResolved) {
+    btn.classList.add('hidden');
+    done.classList.add('hidden');
+    return;
+  }
   let recorded = false;
   try { recorded = !!localStorage.getItem(readKeyFor(cairoDateString())); } catch { /* ignore */ }
   btn.classList.toggle('hidden', recorded);
@@ -101,6 +169,9 @@ function updateReadButton() {
 
 $('markReadBtn').addEventListener('click', async () => {
   const btn = $('markReadBtn');
+  // Belt-and-braces: the button is hidden for the admin, but never write
+  // a read if this is the admin anyway.
+  if (readButtonAdmin || isAdminDevice() || isAdminUser(auth.currentUser)) return;
   const { dayNumber } = todayMessage(new Date());
   const dateStr = cairoDateString();
   btn.disabled = true;
@@ -182,7 +253,7 @@ function renderPhotos() {
   photosCache.forEach((p, i) => {
     const src = photoSrc(p);
     if (!src) return;
-    // Every photo shows a sweet word under it: the stored `caption` when
+    // Every photo shows a dua under it: the stored `caption` when
     // present, otherwise a deterministic pick by gallery position so
     // older photos (added before captions) still get one.
     const caption = (p.caption || '').trim() || captionForIndex(i);
@@ -285,7 +356,7 @@ $('photoInput').addEventListener('change', async (e) => {
   try {
     const blob = await downscaleImage(file, 0.82);
     const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    // A sweet word is picked automatically for the photo — the uploader
+    // A dua is picked automatically for the photo — the uploader
     // types nothing. It rides in `base`, so BOTH upload paths (Storage
     // URL and the data-URL fallback) store it in the photo doc.
     const base = { at: serverTimestamp(), createdAt: serverTimestamp(), by, addedBy, caption: randomCaption() };
@@ -523,6 +594,7 @@ if (footerEl) {
 
 // ---------- boot ----------
 renderToday();
+resolveReadButton(); // start the admin check for the read-receipt button
 listenDailyMessages();
 listenPoems();
 listenPhotos();

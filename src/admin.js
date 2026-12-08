@@ -435,7 +435,7 @@ function renderAdminPhotos() {
   photosCache.forEach((p, i) => {
     const src = photoSrc(p);
     if (!src) return;
-    // Same sweet word the visitor sees: the stored `caption`, or the
+    // Same dua the visitor sees: the stored `caption`, or the
     // deterministic fallback by gallery position for older photos.
     const caption = (p.caption || '').trim() || captionForIndex(i);
     const wrap = document.createElement('div');
@@ -451,9 +451,9 @@ function renderAdminPhotos() {
     actions.className = 'photo-admin-actions';
     const editCap = document.createElement('button');
     editCap.className = 'btn small secondary';
-    editCap.textContent = '✏️ تعديل الكلمة';
+    editCap.textContent = '✏️ تعديل الدعاء';
     editCap.onclick = async () => {
-      const next = prompt('الكلمة الحلوة تحت الصورة:', p.caption || caption);
+      const next = prompt('الدعاء تحت الصورة:', p.caption || caption);
       if (next === null) return; // cancelled — keep the current caption
       try {
         await updateDoc(doc(db, 'photos', p.id), { caption: next.trim().slice(0, 120) });

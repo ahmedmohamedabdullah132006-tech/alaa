@@ -1,46 +1,47 @@
-// Sweet words under every photo — written for Alaa, in a warm romantic
-// tone that fits the calm Cinderella love theme. Shared by the visitor
-// app (main.js) and the admin page (admin.js).
+// Duas under every photo — short gentle supplications for Alaa: her
+// protection, happiness, peace of mind, and blessings, fitting the calm
+// Cinderella theme. Shared by the visitor app (main.js) and the admin
+// page (admin.js).
 // When a photo is added, one is picked automatically and stored in the
 // photo doc's `caption` field — the uploader types nothing. Photos added
 // before captions existed have no stored caption, so the gallery falls
 // back to a deterministic pick by position (index % list length), which
-// means EVERY photo always shows a sweet word under it.
+// means EVERY photo always shows a dua under it.
 
-export const SWEET_CAPTIONS = [
-  'أنتِ أجمل حاجة في يومي ♡',
-  'ضحكتك بتنوّر كل حاجة',
-  'وجودك بيخلّي الدنيا أهدى',
-  'أنتِ سندريلا حياتي',
-  'كل صورة ليكي حكاية حلوة',
-  'يا قمر أيامي ولياليها',
-  'بحبك أكتر من الكلام',
-  'أنتِ الهدوء اللي بدوّر عليه',
-  'عيونك فيها كل الحكاية',
-  'معاكِ الدنيا ليها طعم تاني',
-  'أنتِ فرحتي اللي مبتخلصش',
-  'يا أحلى صدفة في عمري',
-  'قلبك أنضف قلب عرفته',
-  'كل يوم معاكِ أجمل من اللي قبله',
-  'أنتِ دنيتي كلها',
-  'صورتك دي بتخلّي يومي أحلى',
-  'يا وردة أيامي',
-  'حبك ساكن في قلبي',
-  'أنتِ النجمة اللي بتنوّر سمايا',
-  'معاكِ بحس إني في بيتي',
-  'أنتِ الحنية كلها',
-  'يا أجمل قدر ربنا كتبهولي',
-  'ضحكتك أحلى من كل حاجة',
-  'أنتِ البداية الحلوة لكل يوم',
+export const DUA_CAPTIONS = [
+  'اللهم احفظها بعينك التي لا تنام',
+  'اللهم أسعد قلبها وبارك في أيامها',
+  'اللهم ارزقها راحة البال وطمأنينة القلب',
+  'اللهم احفظها من كل سوء وشر',
+  'اللهم اجعل أيامها كلها فرح وسرور',
+  'اللهم نوّر دربها ويسّر أمرها',
+  'اللهم ارزقها سعادة لا تنتهي',
+  'اللهم احفظ قلبها من كل هم وحزن',
+  'اللهم اجعلها في حفظك ورعايتك دائمًا',
+  'اللهم بارك في عمرها وصحتها',
+  'اللهم املأ قلبها سكينة ورضا',
+  'اللهم حقق لها كل ما تتمنى',
+  'اللهم اجعل الخير في طريقها أينما ذهبت',
+  'اللهم احفظها لأهلها وبارك فيها',
+  'اللهم ارزقها طمأنينة تملأ روحها',
+  'اللهم اجعل ابتسامتها لا تفارق وجهها',
+  'اللهم احفظها من عين الحاسدين',
+  'اللهم اكتب لها التوفيق في كل خطوة',
+  'اللهم ارزقها قلبًا مطمئنًا ونفسًا راضية',
+  'اللهم اجعل حياتها مليئة بالبركة والنور',
+  'اللهم احفظها وارعها برحمتك',
+  'اللهم اجعل لها في كل يوم فرحة جديدة',
+  'اللهم ارزقها من حيث لا تحتسب',
+  'اللهم اجعلها قرة عين لمن يحبها',
 ];
 
 // Random pick for a newly added photo.
 export function randomCaption() {
-  return SWEET_CAPTIONS[Math.floor(Math.random() * SWEET_CAPTIONS.length)];
+  return DUA_CAPTIONS[Math.floor(Math.random() * DUA_CAPTIONS.length)];
 }
 
 // Deterministic fallback for photos without a stored caption — same
-// position in the (newest-first) gallery always shows the same word.
+// position in the (newest-first) gallery always shows the same dua.
 export function captionForIndex(i) {
-  return SWEET_CAPTIONS[((i % SWEET_CAPTIONS.length) + SWEET_CAPTIONS.length) % SWEET_CAPTIONS.length];
+  return DUA_CAPTIONS[((i % DUA_CAPTIONS.length) + DUA_CAPTIONS.length) % DUA_CAPTIONS.length];
 }
