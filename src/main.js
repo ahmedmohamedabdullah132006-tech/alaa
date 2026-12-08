@@ -111,7 +111,7 @@ const readKeyFor = (dateStr) => `cinderella_read_${dateStr}`;
 const readKeyAhmedFor = (dateStr) => `cinderella_read_ahmed_${dateStr}`;
 
 // Resolve which read-receipt button may be shown. Same pattern as
-// logVisit(): the admin-device flag is checked synchronously, Auth state
+// logSectionVisit(): the admin-device flag is checked synchronously, Auth state
 // is awaited with the ~1.5s fallback. While undecided NEITHER button is
 // shown; once resolved, exactly one appears — Ahmed's for the admin,
 // Alaa's for everyone else. Once resolved as admin, Alaa's button never
@@ -439,67 +439,29 @@ $('photoModal').addEventListener('click', (e) => {
 });
 
 // ---------- visit logging ----------
-// Counting rules (per Ahmed):
-// - A normal open of the main app counts ONLY for Alaa: if this is the
-//   admin (signed-in admin, or the `cinderella_admin_device` flag set by
-//   the admin page on login), NO visit is written at all — his normal
-//   opens must never pollute her count. Otherwise one visit
-//   {who: 'alaa'} is written.
-// - Ahmed's visit counts ONLY when he enters through the footer
-//   (triple-tap → admin page): see logAdminEntry() below.
-// Auth state restores asynchronously, so on a normal load we wait for it
-// to settle (or ~1.5s) before deciding; the device flag is checked
-// synchronously first. Never log the same normal visit twice
-// (visitLogged guard). Writes fail silently if Firestore rules block them.
-let visitLogged = false;
+// Counting rules (per Ahmed) — the tap itself IS the registration:
+// - NO visit is logged on app load anymore.
+// - Enter button ("ادخلي ♡") on the welcome screen = ALAA's registration:
+//   one visit {who: 'alaa'} is written when she taps it (see
+//   dismissWelcome() below). It always records 'alaa', no identity check.
+// - Double-tap on the small "صُنع بحب وهدوء" text at the bottom of the
+//   welcome screen = AHMED's registration: one visit {who: 'ahmed'} is
+//   written, then the MAIN page opens (not the admin page).
+// - Ahmed's visit also counts when he enters through the footer of the
+//   main app (triple-tap → admin page): see logAdminEntry() below.
+// A single `welcomeDismissed` flag (plus disabling the enter button after
+// the first tap) guarantees exactly one visit per load. Writes fail
+// silently if Firestore rules block them.
 const isAdminDevice = () => {
   try { return localStorage.getItem('cinderella_admin_device') === '1'; } catch { return false; }
 };
 const isAdminUser = (user) => !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
-function logVisit() {
-  if (visitLogged) return;
-  // Admin device (flag set on admin login): Ahmed opening the app
-  // normally — never count it.
-  if (isAdminDevice()) { visitLogged = true; return; }
-  const writeAlaaVisit = () => {
-    if (visitLogged) return;
-    visitLogged = true;
-    try {
-      addDoc(collection(db, 'visits'), {
-        at: serverTimestamp(),
-        who: 'alaa',
-        ua: (navigator.userAgent || '').slice(0, 120),
-      }).catch(() => {});
-    } catch { /* silent */ }
-  };
-  try {
-    if (isAdminUser(auth.currentUser)) { visitLogged = true; return; }
-    let unsub = null;
-    const timer = setTimeout(() => {
-      if (unsub) { unsub(); unsub = null; }
-      if (isAdminUser(auth.currentUser) || isAdminDevice()) { visitLogged = true; return; }
-      writeAlaaVisit();
-    }, 1500);
-    unsub = onAuthStateChanged(auth, (user) => {
-      if (isAdminUser(user)) {
-        clearTimeout(timer);
-        if (unsub) { unsub(); unsub = null; }
-        visitLogged = true; // admin — normal opens are never counted
-      }
-      // Signed out so far: keep waiting for the timeout — the session may
-      // still be restoring. A genuine visitor is logged as 'alaa' then.
-    });
-  } catch {
-    writeAlaaVisit();
-  }
-}
 
 // ---------- section visits (Alaa only, shown in the VIP box) ----------
 // Every time Alaa opens a section, one doc is written to `section_visits`
-// {at, who: 'alaa', section}. The admin is skipped entirely — same
-// pattern as logVisit(): the device flag is checked synchronously, and
-// Auth state is awaited with the ~1.5s fallback, so the admin's opens
-// are never mis-logged as Alaa's. Writes fail silently if the Firestore
+// {at, who: 'alaa', section}. The admin is skipped entirely: the device
+// flag is checked synchronously, and Auth state is awaited with the ~1.5s
+// fallback, so the admin's opens are never mis-logged as Alaa's. Writes fail silently if the Firestore
 // rules for `section_visits` are not published yet, and never block
 // navigation or the app.
 function logSectionVisit(section) {
@@ -594,8 +556,9 @@ $('whatsNewClose').addEventListener('click', (e) => {
 // ---------- discreet admin entry ----------
 // Triple-tap on the small footer text opens the separate admin page.
 // No visible button, no hint — nothing a visitor would notice or reach
-// by accident. Entering through the footer is the ONLY way an Ahmed
-// visit is counted: one visit {who: 'ahmed'} is written before
+// by accident. Entering through the footer is one of two ways an Ahmed
+// visit is counted (the other is the double-tap on the welcome screen's
+// small "صُنع بحب وهدوء" text): one visit {who: 'ahmed'} is written before
 // navigating (fire-and-forget — navigation happens as soon as the write
 // settles, or after ~400ms at most, and never blocks on failure).
 // A burst of taps within 10s of a logged entry still navigates but does
@@ -634,14 +597,71 @@ if (footerEl) {
   });
 }
 
+// ---------- welcome screen ----------
+// Full-screen overlay shown on every app load, before the main page.
+// The tap itself IS the registration — no visit is logged on app load:
+//  - Enter button ("ادخلي ♡") = ALAA's registration: one visit
+//    {who: 'alaa'} is written (fail-silent), then the overlay fades away
+//    and the main app is shown. It always records 'alaa', no identity
+//    check — this is Alaa's path.
+//  - Double-tap on the small "صُنع بحب وهدوء" text at the bottom of the
+//    overlay = AHMED's registration: one visit {who: 'ahmed'} is written
+//    (fail-silent), then the overlay fades away and the MAIN page is
+//    shown (not the admin page). A deliberate admin gesture, so it
+//    records 'ahmed' directly, no identity check.
+// A single `welcomeDismissed` flag (plus disabling the enter button after
+// the first tap) guarantees exactly one visit per load; the two paths are
+// mutually exclusive — once dismissed, nothing more is logged from here.
+// The default 'messages' section visit is logged once on dismiss, when
+// she actually enters the main page. The overlay stays dismissed until
+// the next app load (a reload shows it again).
+let welcomeDismissed = false;
+const welcomeOverlay = $('welcomeOverlay');
+const welcomeEnterBtn = $('welcomeEnterBtn');
+const welcomeCredit = $('welcomeCredit');
+function dismissWelcome(who) {
+  if (welcomeDismissed) return;
+  welcomeDismissed = true;
+  if (welcomeEnterBtn) welcomeEnterBtn.disabled = true;
+  try {
+    addDoc(collection(db, 'visits'), {
+      at: serverTimestamp(),
+      who,
+      ua: (navigator.userAgent || '').slice(0, 120),
+    }).catch(() => {});
+  } catch { /* silent */ }
+  logSectionVisit('messages'); // default section counts once, on entry
+  if (welcomeOverlay) {
+    welcomeOverlay.classList.add('fading');
+    setTimeout(() => { welcomeOverlay.classList.add('hidden'); }, 500);
+  }
+}
+if (welcomeOverlay && welcomeEnterBtn) {
+  welcomeEnterBtn.addEventListener('click', () => dismissWelcome('alaa'));
+}
+let welcomeCreditTaps = 0;
+let welcomeCreditTimer = null;
+if (welcomeOverlay && welcomeCredit) {
+  welcomeCredit.addEventListener('click', () => {
+    welcomeCreditTaps += 1;
+    clearTimeout(welcomeCreditTimer);
+    welcomeCreditTimer = setTimeout(() => { welcomeCreditTaps = 0; }, 2000);
+    if (welcomeCreditTaps >= 2) {
+      welcomeCreditTaps = 0;
+      dismissWelcome('ahmed');
+    }
+  });
+}
+
 // ---------- boot ----------
 renderToday();
 resolveReadButton(); // start the admin check for the read-receipt button
 listenDailyMessages();
 listenPoems();
 listenPhotos();
-logVisit();
-logSectionVisit(currentSection); // default section ('messages') counts once on load
+// No visit is logged here: the welcome-screen tap IS the registration
+// (see dismissWelcome() above), and the default 'messages' section visit
+// is logged when the overlay is dismissed.
 listenUpdates();
 
 // PWA service worker (best-effort, only when served over http)
