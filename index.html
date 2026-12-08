@@ -4,17 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1030" />
-  <meta name="description" content="Alaa World — عالم آلاء: رسائل يومية هادئة، أشعار، وصور. خلفية مجرّة مريحة." />
+  <meta name="description" content="Cinderella — سندريلا: رسائل يومية هادئة، كتابات، وصور. خلفية مجرّة هادئة ومريحة." />
   <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./icon.png" type="image/png" />
-  <title>Alaa World — عالم آلاء</title>
+  <link rel="icon" href="./icon.png" type="image/png" />
+  <title>Cinderella — سندريلا</title>
 </head>
 <body>
   <div id="app">
     <header>
-      <div class="app-title" id="appTitle" title="Alaa World">
-        <h1>Alaa World</h1>
-        <p class="subtitle">عالم آلاء</p>
+      <div class="app-title" id="appTitle" title="Cinderella">
+        <h1>Cinderella</h1>
+        <p class="subtitle">سندريلا <span class="heart">♡</span></p>
         <p class="tagline">مكان هادي… رسالة حلوة كل يوم</p>
       </div>
       <div class="admin-strip hidden" id="adminStrip">
@@ -23,11 +23,17 @@
       </div>
     </header>
 
+    <div id="whatsNewBanner" class="whats-new hidden" role="button" tabindex="0">
+      <span>✨</span>
+      <span id="whatsNewLabel">فيه حاجة جديدة</span>
+      <span class="close" id="whatsNewClose" title="إغلاق">✕</span>
+    </div>
+
     <main>
       <!-- Daily messages (default) -->
       <section class="view active" id="view-messages">
         <div class="card center">
-          <div class="stars-row">✦ ✧ ✦</div>
+          <div class="stars-row">✦ ♡ ✦</div>
           <h2>رسالة اليوم</h2>
           <p class="date-line" id="todayDate">…</p>
           <p class="day-line" id="dayNumber">…</p>
@@ -42,28 +48,27 @@
             <p class="muted" style="font-size:12px">الحفظ بيحدّث الرسالة لكل الأجهزة فورًا من غير ما حد يحمّل التطبيق تاني.</p>
           </div>
         </div>
-        <p class="muted center" style="margin-top:14px">رسالة جديدة كل يوم الساعة 12 بالليل — 100 رسالة بتتجدّد وتتكرّر بهدوء.</p>
       </section>
 
       <!-- Poems -->
       <section class="view" id="view-poems">
         <div class="card">
-          <h2>الأشعار</h2>
-          <p class="muted">قصائد يكتبها أحمد، وتبقى هنا لحد ما يغيّرها.</p>
+          <h2>كتابات أحمد</h2>
+          <p class="muted">كتابات أحمد، وتبقى هنا لحد ما يغيّرها.</p>
           <div id="adminPoemForm" class="hidden">
-            <label>عنوان القصيدة (اختياري)</label>
-            <input id="poemTitle" placeholder="مثال: قصيدة المساء" />
-            <label>نص القصيدة</label>
-            <textarea id="poemText" placeholder="اكتب القصيدة هنا…"></textarea>
+            <label>عنوان الكتابة (اختياري)</label>
+            <input id="poemTitle" placeholder="مثال: كتابة المساء" />
+            <label>النص</label>
+            <textarea id="poemText" placeholder="اكتب هنا…"></textarea>
             <div class="btn-row">
-              <button class="btn" id="savePoemBtn">حفظ القصيدة</button>
+              <button class="btn" id="savePoemBtn">حفظ الكتابة</button>
               <button class="btn secondary" id="cancelPoemBtn">إلغاء</button>
             </div>
           </div>
           <div class="btn-row" id="addPoemRow" style="display:none">
-            <button class="btn" id="addPoemBtn">+ إضافة قصيدة جديدة</button>
+            <button class="btn" id="addPoemBtn">+ إضافة كتابة جديدة</button>
           </div>
-          <div id="poemsList"><p class="muted center">جاري تحميل الأشعار…</p></div>
+          <div id="poemsList"><p class="muted center">جاري تحميل كتابات أحمد…</p></div>
         </div>
       </section>
 
@@ -83,12 +88,12 @@
       </section>
     </main>
 
-    <footer>صُنع بحب وهدوء — Alaa World ✦</footer>
+    <footer>صُنع بحب وهدوء — Cinderella ♡</footer>
 
     <nav class="bottom-nav" aria-label="التنقل">
-      <button data-view="messages" class="active"><span class="ic">💌</span>الرسائل اليومية</button>
-      <button data-view="poems"><span class="ic">🪶</span>الأشعار</button>
-      <button data-view="photos"><span class="ic">🖼️</span>الصور</button>
+      <button data-view="messages" class="active"><span class="ic">💌</span>الرسائل اليومية<span class="nav-dot hidden" id="dot-messages"></span></button>
+      <button data-view="poems"><span class="ic">🪶</span>كتابات أحمد<span class="nav-dot hidden" id="dot-poems"></span></button>
+      <button data-view="photos"><span class="ic">🖼️</span>الصور<span class="nav-dot hidden" id="dot-photos"></span></button>
     </nav>
   </div>
 
@@ -114,12 +119,20 @@
   <div class="modal-backdrop hidden" id="panelModal">
     <div class="modal">
       <h2>⚙️ لوحة الإدارة</h2>
-      <p class="muted">أهلاً يا أحمد. من هنا تقدر تدير الأشعار ورسالة اليوم، وتشوف الصور.</p>
+      <p class="muted">أهلاً يا أحمد. من هنا تقدر تدير كتابات أحمد ورسالة اليوم، وتشوف الصور.</p>
       <p class="muted">الأدمن: <b id="adminEmailShown" dir="ltr"></b></p>
       <div class="btn-row">
-        <button class="btn" id="panelGoPoems">إدارة الأشعار</button>
+        <button class="btn" id="panelGoPoems">إدارة كتابات أحمد</button>
         <button class="btn secondary" id="panelGoMessages">تعديل رسالة اليوم</button>
         <button class="btn secondary" id="panelGoPhotos">الصور</button>
+      </div>
+      <div id="vipSection" class="hidden" style="margin-top:16px;border-top:1px solid var(--card-border);padding-top:14px">
+        <h3 style="margin:0 0 6px">💜 VIP — زيارات آلاء</h3>
+        <p class="muted" id="vipTotal">…</p>
+        <div id="vipList"></div>
+        <div class="btn-row">
+          <button class="btn small secondary" id="vipRefreshBtn">تحديث القائمة</button>
+        </div>
       </div>
       <div class="btn-row">
         <button class="btn secondary" id="hideAdminBtn">إخفاء زر الإدارة من الجهاز ده</button>
