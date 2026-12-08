@@ -292,46 +292,59 @@ $('photoModal').addEventListener('click', (e) => {
   if (e.target === $('photoModal')) $('photoModal').classList.add('hidden');
 });
 
-// ---------- visit logging (tag who opened the app) ----------
-// Log this visit (fails silently if Firestore rules block the write).
-// Tag who opened the app: 'ahmed' when the admin is signed in, else 'alaa'.
-// Auth state restores asynchronously, so we wait for it to settle: if the
-// admin user is already known, log immediately; otherwise wait for
-// onAuthStateChanged to report a signed-in admin, or fall back after ~1.5s
-// and log as 'alaa'. Never log the same visit twice (visitLogged guard).
+// ---------- visit logging ----------
+// Counting rules (per Ahmed):
+// - A normal open of the main app counts ONLY for Alaa: if this is the
+//   admin (signed-in admin, or the `cinderella_admin_device` flag set by
+//   the admin page on login), NO visit is written at all — his normal
+//   opens must never pollute her count. Otherwise one visit
+//   {who: 'alaa'} is written.
+// - Ahmed's visit counts ONLY when he enters through the footer
+//   (triple-tap → admin page): see logAdminEntry() below.
+// Auth state restores asynchronously, so on a normal load we wait for it
+// to settle (or ~1.5s) before deciding; the device flag is checked
+// synchronously first. Never log the same normal visit twice
+// (visitLogged guard). Writes fail silently if Firestore rules block them.
 let visitLogged = false;
+const isAdminDevice = () => {
+  try { return localStorage.getItem('cinderella_admin_device') === '1'; } catch { return false; }
+};
+const isAdminUser = (user) => !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
 function logVisit() {
   if (visitLogged) return;
-  const isAdminUser = (user) => !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
-  const writeVisit = (who) => {
+  // Admin device (flag set on admin login): Ahmed opening the app
+  // normally — never count it.
+  if (isAdminDevice()) { visitLogged = true; return; }
+  const writeAlaaVisit = () => {
     if (visitLogged) return;
     visitLogged = true;
     try {
       addDoc(collection(db, 'visits'), {
         at: serverTimestamp(),
-        who,
+        who: 'alaa',
         ua: (navigator.userAgent || '').slice(0, 120),
       }).catch(() => {});
     } catch { /* silent */ }
   };
   try {
-    if (isAdminUser(auth.currentUser)) { writeVisit('ahmed'); return; }
+    if (isAdminUser(auth.currentUser)) { visitLogged = true; return; }
     let unsub = null;
     const timer = setTimeout(() => {
       if (unsub) { unsub(); unsub = null; }
-      writeVisit(isAdminUser(auth.currentUser) ? 'ahmed' : 'alaa');
+      if (isAdminUser(auth.currentUser) || isAdminDevice()) { visitLogged = true; return; }
+      writeAlaaVisit();
     }, 1500);
     unsub = onAuthStateChanged(auth, (user) => {
       if (isAdminUser(user)) {
         clearTimeout(timer);
         if (unsub) { unsub(); unsub = null; }
-        writeVisit('ahmed');
+        visitLogged = true; // admin — normal opens are never counted
       }
       // Signed out so far: keep waiting for the timeout — the session may
       // still be restoring. A genuine visitor is logged as 'alaa' then.
     });
   } catch {
-    writeVisit('alaa');
+    writeAlaaVisit();
   }
 }
 
@@ -394,9 +407,33 @@ $('whatsNewClose').addEventListener('click', (e) => {
 // ---------- discreet admin entry ----------
 // Triple-tap on the small footer text opens the separate admin page.
 // No visible button, no hint — nothing a visitor would notice or reach
-// by accident.
+// by accident. Entering through the footer is the ONLY way an Ahmed
+// visit is counted: one visit {who: 'ahmed'} is written before
+// navigating (fire-and-forget — navigation happens as soon as the write
+// settles, or after ~400ms at most, and never blocks on failure).
+// A burst of taps within 10s of a logged entry still navigates but does
+// not double-count. No visit logging lives in admin.js itself.
 let footerTaps = 0;
 let footerTimer = null;
+let lastAdminEntryAt = 0;
+function logAdminEntry() {
+  let navigated = false;
+  const go = () => {
+    if (!navigated) { navigated = true; window.location.href = './admin.html'; }
+  };
+  if (Date.now() - lastAdminEntryAt < 10000) { go(); return; }
+  lastAdminEntryAt = Date.now();
+  try {
+    addDoc(collection(db, 'visits'), {
+      at: serverTimestamp(),
+      who: 'ahmed',
+      ua: (navigator.userAgent || '').slice(0, 120),
+    }).catch(() => {}).finally(go);
+    setTimeout(go, 400);
+  } catch {
+    go();
+  }
+}
 const footerEl = $('appFooter');
 if (footerEl) {
   footerEl.addEventListener('click', () => {
@@ -405,7 +442,7 @@ if (footerEl) {
     footerTimer = setTimeout(() => { footerTaps = 0; }, 2000);
     if (footerTaps >= 3) {
       footerTaps = 0;
-      window.location.href = './admin.html';
+      logAdminEntry();
     }
   });
 }
