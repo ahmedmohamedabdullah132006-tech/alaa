@@ -104,3 +104,6 @@ footer { text-align: center; color: #8b93c9; font-size: 12px; padding: 14px; }
 .nav-dot { position: absolute; top: 9px; inset-inline-start: calc(50% + 12px); width: 9px; height: 9px; border-radius: 50%; background: #f472b6; box-shadow: 0 0 7px rgba(244, 114, 182, 0.9); }
 .vip-item { padding: 9px 2px; border-bottom: 1px solid var(--card-border); font-size: 14px; line-height: 1.7; }
 .vip-item:last-child { border-bottom: none; }
+/* read receipt button under the daily message */
+.read-btn { width: 100%; background: linear-gradient(135deg, rgba(244, 114, 182, 0.35), rgba(219, 39, 119, 0.35)); border: 1px solid rgba(249, 168, 212, 0.55); }
+.read-done { color: #f9a8d4; font-size: 15px; font-weight: 700; margin: 10px 0 0; }

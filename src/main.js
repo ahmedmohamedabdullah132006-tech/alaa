@@ -40,13 +40,12 @@ function renderToday() {
   $('todayDate').textContent = new Intl.DateTimeFormat('ar-EG', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(now);
-  $('dayNumber').textContent = `اليوم ${dayNumber} من ${total}`;
+  $('dayNumber').textContent = `اليوم ${dayNumber}`;
   $('todayMessage').textContent = finalText;
-  $('messageSource').textContent = remote
-    ? 'رسالة محدَّثة من Firebase — بتوصل فورًا من غير تحميل جديد'
-    : 'رسالة اليوم من الرسائل الـ 100 المحفوظة في التطبيق';
+  $('messageSource').textContent = '';
   const input = $('todayMessageInput');
   if (input && document.activeElement !== input) input.value = finalText;
+  updateReadButton();
   return { dayNumber, finalText, index };
 }
 
@@ -65,6 +64,39 @@ function listenDailyMessages() {
     renderToday();
   }
 }
+
+// ---------- read receipts (visitor taps, admin sees the list) ----------
+function cairoDateString(d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(d);
+}
+const readKeyFor = (dateStr) => `cinderella_read_${dateStr}`;
+
+function updateReadButton() {
+  const btn = $('markReadBtn');
+  const done = $('readDoneMsg');
+  if (!btn || !done) return;
+  let recorded = false;
+  try { recorded = !!localStorage.getItem(readKeyFor(cairoDateString())); } catch { /* ignore */ }
+  btn.classList.toggle('hidden', recorded);
+  done.classList.toggle('hidden', !recorded);
+}
+
+$('markReadBtn').addEventListener('click', async () => {
+  const btn = $('markReadBtn');
+  const { dayNumber } = todayMessage(new Date());
+  const dateStr = cairoDateString();
+  btn.disabled = true;
+  try {
+    await addDoc(collection(db, 'message_reads'), {
+      at: serverTimestamp(), day: dayNumber, date: dateStr,
+    });
+    try { localStorage.setItem(readKeyFor(dateStr), '1'); } catch { /* ignore */ }
+  } catch { /* silent — rules may block until they are opened for message_reads */ }
+  updateReadButton();
+  btn.disabled = false;
+});
 
 // Admin: edit today's message
 $('saveTodayMessageBtn').addEventListener('click', async () => {
@@ -393,6 +425,7 @@ function openAdminPanel() {
   if (isAdmin) {
     $('vipSection').classList.remove('hidden');
     loadVipVisits();
+    loadMessageReads();
   }
 }
 $('adminBtn').addEventListener('click', openAdminPanel);
@@ -413,6 +446,7 @@ $('panelGoPhotos').addEventListener('click', () => {
   showView('photos');
 });
 $('vipRefreshBtn').addEventListener('click', loadVipVisits);
+$('readsRefreshBtn').addEventListener('click', loadMessageReads);
 
 async function doLogout() {
   try { await signOut(auth); } catch { /* ignore */ }
@@ -463,6 +497,43 @@ async function loadVipVisits() {
       const div = document.createElement('div');
       div.className = 'vip-item';
       div.textContent = fmt.format(v.at.toDate());
+      list.appendChild(div);
+    });
+  } catch {
+    total.textContent = '';
+    list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
+  }
+}
+
+// Admin-only: list of message reads (same pattern as VIP visits).
+async function loadMessageReads() {
+  const total = $('readsTotal');
+  const list = $('readsList');
+  if (!total || !list) return;
+  total.textContent = 'جاري تحميل القراءات…';
+  list.innerHTML = '';
+  try {
+    const snap = await getDocs(query(collection(db, 'message_reads'), orderBy('at', 'desc'), limit(50)));
+    const reads = [];
+    snap.forEach((d) => {
+      const r = d.data();
+      if (r.at && r.at.toDate) reads.push(r);
+    });
+    total.textContent = `عدد القراءات: ${reads.length}`;
+    if (!reads.length) {
+      list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
+      return;
+    }
+    const fmt = new Intl.DateTimeFormat('ar-EG', {
+      timeZone: 'Africa/Cairo',
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+    reads.forEach((r) => {
+      const div = document.createElement('div');
+      div.className = 'vip-item';
+      const dayLabel = r.day ? `رسالة اليوم ${r.day}` : 'رسالة اليوم';
+      div.textContent = `${dayLabel} — ${fmt.format(r.at.toDate())}`;
       list.appendChild(div);
     });
   } catch {
