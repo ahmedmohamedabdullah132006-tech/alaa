@@ -3,7 +3,7 @@ import { db, auth, storage, ADMIN_EMAIL } from './firebase.js';
 import { DAILY_MESSAGES, todayMessage } from './messages.js';
 import {
   collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
-  onSnapshot, serverTimestamp,
+  onSnapshot, serverTimestamp, getDocs, query, orderBy, limit,
 } from 'firebase/firestore';
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -26,6 +26,8 @@ function showView(name) {
   if (el) el.classList.add('active');
   navButtons.forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   window.scrollTo({ top: 0 });
+  // Opening the section with a pending update marks it as seen.
+  if (pendingUpdate && KIND_VIEW[pendingUpdate.kind] === name) markUpdateSeen();
 }
 navButtons.forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
 
@@ -76,6 +78,7 @@ $('saveTodayMessageBtn').addEventListener('click', async () => {
     await setDoc(doc(db, 'daily_messages', `day-${dayNumber}`), {
       day: dayNumber, text, updatedAt: serverTimestamp(), updatedBy: ADMIN_EMAIL,
     });
+    markContentUpdated('message', 'أحمد حدّث رسالة اليوم');
     alert('تم حفظ رسالة اليوم، وهتوصل لكل الأجهزة فورًا.');
   } catch (e) {
     alert('تعذّر الحفظ: ' + (e.message || e));
@@ -88,7 +91,7 @@ $('saveTodayMessageBtn').addEventListener('click', async () => {
 function renderPoems() {
   const list = $('poemsList');
   if (!poemsCache.length) {
-    list.innerHTML = '<div class="empty">لسه مفيش أشعار…<br/>أول قصيدة هيكتبها أحمد هتظهر هنا.</div>';
+    list.innerHTML = '<div class="empty">لسه مفيش كتابات…<br/>أول حاجة هيكتبها أحمد هتظهر هنا.</div>';
     return;
   }
   list.innerHTML = '';
@@ -98,7 +101,7 @@ function renderPoems() {
     div.style.padding = '16px';
     div.style.marginTop = '12px';
     const title = document.createElement('h3');
-    title.textContent = p.title || 'قصيدة';
+    title.textContent = p.title || 'كتابة';
     const body = document.createElement('p');
     body.textContent = p.text || '';
     const meta = document.createElement('div');
@@ -152,16 +155,18 @@ function startEditPoem(p) {
 
 async function deletePoem(id) {
   if (!isAdmin) return;
-  if (!confirm('تحذف القصيدة دي؟')) return;
-  try { await deleteDoc(doc(db, 'poems', id)); }
-  catch (e) { alert('تعذّر الحذف: ' + (e.message || e)); }
+  if (!confirm('تحذف الكتابة دي؟')) return;
+  try {
+    await deleteDoc(doc(db, 'poems', id));
+    markContentUpdated('poem', 'تحديث جديد في كتابات أحمد');
+  } catch (e) { alert('تعذّر الحذف: ' + (e.message || e)); }
 }
 
 $('addPoemBtn').addEventListener('click', () => {
   editingPoemId = null;
   $('poemTitle').value = '';
   $('poemText').value = '';
-  $('savePoemBtn').textContent = 'حفظ القصيدة';
+  $('savePoemBtn').textContent = 'حفظ الكتابة';
   $('adminPoemForm').classList.remove('hidden');
   $('poemText').focus();
 });
@@ -173,15 +178,17 @@ $('savePoemBtn').addEventListener('click', async () => {
   if (!isAdmin) return;
   const title = $('poemTitle').value.trim();
   const text = $('poemText').value.trim();
-  if (!text) { alert('اكتب نص القصيدة الأول.'); return; }
+  if (!text) { alert('اكتب النص الأول.'); return; }
   const btn = $('savePoemBtn');
   btn.disabled = true;
+  const wasEditing = !!editingPoemId;
   try {
     if (editingPoemId) {
       await updateDoc(doc(db, 'poems', editingPoemId), { title, text, updatedAt: serverTimestamp() });
     } else {
       await addDoc(collection(db, 'poems'), { title, text, createdAt: serverTimestamp(), createdBy: ADMIN_EMAIL });
     }
+    markContentUpdated('poem', wasEditing ? 'أحمد عدّل كتابة في كتابات أحمد' : 'أحمد أضاف كتابة جديدة في كتابات أحمد');
     editingPoemId = null;
     $('adminPoemForm').classList.add('hidden');
     $('poemTitle').value = '';
@@ -283,6 +290,7 @@ $('photoInput').addEventListener('change', async (e) => {
     await addDoc(collection(db, 'photos'), {
       url, storedAs, addedBy, createdAt: serverTimestamp(),
     });
+    markContentUpdated('photo', 'صورة جديدة في الألبوم');
     if (storedAs === 'storage') status.textContent = 'تمت إضافة الصورة بنجاح ✨';
   } catch (err) {
     status.textContent = 'تعذّر إضافة الصورة: ' + (err.message || err);
@@ -338,6 +346,7 @@ function applyAdminUI() {
   if (!isAdmin) $('adminPoemForm').classList.add('hidden');
   $('adminMessageEdit').classList.toggle('hidden', !isAdmin);
   $('adminEmailShown').textContent = isAdmin ? ADMIN_EMAIL : '';
+  $('vipSection').classList.toggle('hidden', !isAdmin);
   renderPoems();
 }
 
@@ -381,6 +390,10 @@ $('adminLoginBtn').addEventListener('click', async () => {
 
 function openAdminPanel() {
   $('panelModal').classList.remove('hidden');
+  if (isAdmin) {
+    $('vipSection').classList.remove('hidden');
+    loadVipVisits();
+  }
 }
 $('adminBtn').addEventListener('click', openAdminPanel);
 $('panelClose').addEventListener('click', () => $('panelModal').classList.add('hidden'));
@@ -399,6 +412,7 @@ $('panelGoPhotos').addEventListener('click', () => {
   $('panelModal').classList.add('hidden');
   showView('photos');
 });
+$('vipRefreshBtn').addEventListener('click', loadVipVisits);
 
 async function doLogout() {
   try { await signOut(auth); } catch { /* ignore */ }
@@ -412,7 +426,7 @@ $('hideAdminBtn').addEventListener('click', () => {
   localStorage.setItem('alaa_world_admin_hidden', '1');
   $('panelModal').classList.add('hidden');
   applyAdminUI();
-  alert('تم إخفاء زر الإدارة من الجهاز ده. لإظهاره تاني، اضغط على عنوان «Alaa World» فوق 5 مرات بسرعة.');
+  alert('تم إخفاء زر الإدارة من الجهاز ده. لإظهاره تاني، اضغط على عنوان «Cinderella» فوق 5 مرات بسرعة.');
 });
 
 onAuthStateChanged(auth, (user) => {
@@ -421,11 +435,123 @@ onAuthStateChanged(auth, (user) => {
   applyAdminUI();
 });
 
+// ---------- VIP visits (admin only) ----------
+async function loadVipVisits() {
+  const total = $('vipTotal');
+  const list = $('vipList');
+  if (!total || !list) return;
+  total.textContent = 'جاري تحميل الزيارات…';
+  list.innerHTML = '';
+  try {
+    const snap = await getDocs(query(collection(db, 'visits'), orderBy('at', 'desc'), limit(50)));
+    const visits = [];
+    snap.forEach((d) => {
+      const v = d.data();
+      if (v.at && v.at.toDate) visits.push(v);
+    });
+    total.textContent = `عدد الزيارات: ${visits.length}`;
+    if (!visits.length) {
+      list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
+      return;
+    }
+    const fmt = new Intl.DateTimeFormat('ar-EG', {
+      timeZone: 'Africa/Cairo',
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+    visits.forEach((v) => {
+      const div = document.createElement('div');
+      div.className = 'vip-item';
+      div.textContent = fmt.format(v.at.toDate());
+      list.appendChild(div);
+    });
+  } catch {
+    total.textContent = '';
+    list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
+  }
+}
+
+// Log this visit (fails silently if Firestore rules block the write).
+function logVisit() {
+  try {
+    addDoc(collection(db, 'visits'), {
+      at: serverTimestamp(),
+      ua: (navigator.userAgent || '').slice(0, 120),
+    }).catch(() => {});
+  } catch { /* silent */ }
+}
+
+// ---------- what's new alerts ----------
+const LAST_SEEN_KEY = 'cinderella_last_seen';
+const KIND_VIEW = { poem: 'poems', photo: 'photos', message: 'messages' };
+let pendingUpdate = null; // { ms, kind, label }
+
+async function markContentUpdated(kind, label) {
+  try {
+    await setDoc(doc(db, 'meta', 'updates'), {
+      updatedAt: serverTimestamp(), kind, label,
+    });
+  } catch { /* silent — rules may block */ }
+}
+
+function markUpdateSeen() {
+  if (!pendingUpdate) return;
+  try { localStorage.setItem(LAST_SEEN_KEY, String(pendingUpdate.ms)); } catch { /* ignore */ }
+  pendingUpdate = null;
+  $('whatsNewBanner').classList.add('hidden');
+  ['messages', 'poems', 'photos'].forEach((v) => {
+    const dot = $('dot-' + v);
+    if (dot) dot.classList.add('hidden');
+  });
+}
+
+function checkUpdate(data) {
+  const ms = data && data.updatedAt && data.updatedAt.toMillis ? data.updatedAt.toMillis() : 0;
+  if (!ms) return;
+  let lastSeen = 0;
+  try { lastSeen = parseInt(localStorage.getItem(LAST_SEEN_KEY) || '0', 10) || 0; } catch { /* ignore */ }
+  if (ms <= lastSeen) {
+    pendingUpdate = null;
+    $('whatsNewBanner').classList.add('hidden');
+    return;
+  }
+  pendingUpdate = { ms, kind: data.kind || 'message', label: data.label || 'فيه حاجة جديدة' };
+  $('whatsNewLabel').textContent = pendingUpdate.label;
+  $('whatsNewBanner').classList.remove('hidden');
+  const view = KIND_VIEW[pendingUpdate.kind] || 'messages';
+  ['messages', 'poems', 'photos'].forEach((v) => {
+    const dot = $('dot-' + v);
+    if (dot) dot.classList.toggle('hidden', v !== view);
+  });
+}
+
+function listenUpdates() {
+  try {
+    onSnapshot(doc(db, 'meta', 'updates'), (snap) => {
+      if (!snap.exists()) return;
+      checkUpdate(snap.data());
+    }, () => {});
+  } catch { /* silent */ }
+}
+
+$('whatsNewBanner').addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'whatsNewClose') return;
+  const view = pendingUpdate ? (KIND_VIEW[pendingUpdate.kind] || 'messages') : 'messages';
+  markUpdateSeen();
+  showView(view);
+});
+$('whatsNewClose').addEventListener('click', (e) => {
+  e.stopPropagation();
+  markUpdateSeen();
+});
+
 // ---------- boot ----------
 renderToday();
 listenDailyMessages();
 listenPoems();
 listenPhotos();
+logVisit();
+listenUpdates();
 
 // PWA service worker (best-effort, only when served over http)
 if ('serviceWorker' in navigator) {
