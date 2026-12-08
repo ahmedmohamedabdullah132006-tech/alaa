@@ -84,6 +84,7 @@ async function doLogin() {
   btn.textContent = 'جاري الدخول…';
   try {
     await signInWithEmailAndPassword(auth, email, password);
+    try { localStorage.setItem('cinderella_admin_device', '1'); } catch { /* storage unavailable */ }
     $('loginPassword').value = '';
     // onAuthStateChanged flips to the panel.
   } catch (e) {
@@ -102,6 +103,7 @@ $('loginPassword').addEventListener('keydown', (e) => {
 
 $('logoutBtn').addEventListener('click', async () => {
   try { await signOut(auth); } catch { /* ignore */ }
+  try { localStorage.removeItem('cinderella_admin_device'); } catch { /* storage unavailable */ }
   panelLoaded = false;
   showLogin();
 });
