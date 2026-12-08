@@ -17,10 +17,6 @@
         <p class="subtitle">سندريلا <span class="heart">♡</span></p>
         <p class="tagline">مكان هادي… رسالة حلوة كل يوم</p>
       </div>
-      <div class="admin-strip hidden" id="adminStrip">
-        <button class="btn small" id="adminBtn">⚙️ زر الإدارة</button>
-        <button class="btn small secondary" id="logoutBtn">تسجيل الخروج</button>
-      </div>
     </header>
 
     <div id="whatsNewBanner" class="whats-new hidden" role="button" tabindex="0">
@@ -43,14 +39,6 @@
             <button class="btn read-btn" id="markReadBtn">✓ سجّلي قراءة الرسالة</button>
             <p class="read-done hidden" id="readDoneMsg">تم تسجيل قراءتك ♡</p>
           </div>
-          <div id="adminMessageEdit" class="hidden" style="text-align:right">
-            <label>تعديل رسالة اليوم (للأدمن فقط)</label>
-            <textarea id="todayMessageInput"></textarea>
-            <div class="btn-row">
-              <button class="btn small" id="saveTodayMessageBtn">حفظ رسالة اليوم</button>
-            </div>
-            <p class="muted" style="font-size:12px">الحفظ بيحدّث الرسالة لكل الأجهزة فورًا من غير ما حد يحمّل التطبيق تاني.</p>
-          </div>
         </div>
       </section>
 
@@ -59,19 +47,6 @@
         <div class="card">
           <h2>كتابات أحمد</h2>
           <p class="muted">كتابات أحمد، وتبقى هنا لحد ما يغيّرها.</p>
-          <div id="adminPoemForm" class="hidden">
-            <label>عنوان الكتابة (اختياري)</label>
-            <input id="poemTitle" placeholder="مثال: كتابة المساء" />
-            <label>النص</label>
-            <textarea id="poemText" placeholder="اكتب هنا…"></textarea>
-            <div class="btn-row">
-              <button class="btn" id="savePoemBtn">حفظ الكتابة</button>
-              <button class="btn secondary" id="cancelPoemBtn">إلغاء</button>
-            </div>
-          </div>
-          <div class="btn-row" id="addPoemRow" style="display:none">
-            <button class="btn" id="addPoemBtn">+ إضافة كتابة جديدة</button>
-          </div>
           <div id="poemsList"><p class="muted center">جاري تحميل كتابات أحمد…</p></div>
         </div>
       </section>
@@ -92,67 +67,13 @@
       </section>
     </main>
 
-    <footer>صُنع بحب وهدوء — Cinderella ♡</footer>
+    <footer id="appFooter">صُنع بحب وهدوء — Cinderella ♡</footer>
 
     <nav class="bottom-nav" aria-label="التنقل">
       <button data-view="messages" class="active"><span class="ic">💌</span>الرسائل اليومية<span class="nav-dot hidden" id="dot-messages"></span></button>
       <button data-view="poems"><span class="ic">🪶</span>كتابات أحمد<span class="nav-dot hidden" id="dot-poems"></span></button>
       <button data-view="photos"><span class="ic">🖼️</span>الصور<span class="nav-dot hidden" id="dot-photos"></span></button>
     </nav>
-  </div>
-
-  <!-- Admin login modal -->
-  <div class="modal-backdrop hidden" id="adminModal">
-    <div class="modal">
-      <h2>دخول الأدمن</h2>
-      <p class="muted">الصفحة دي لأحمد بس. ادخل بالإيميل وكلمة السر بتاعتك في Firebase.</p>
-      <label>الإيميل</label>
-      <input id="adminEmail" type="email" value="ahmedmohamedabdullah132006@gmail.com" dir="ltr" style="text-align:left" />
-      <label>كلمة السر</label>
-      <input id="adminPassword" type="password" placeholder="••••••••" dir="ltr" style="text-align:left" />
-      <p class="error hidden" id="adminError"></p>
-      <div class="btn-row">
-        <button class="btn" id="adminLoginBtn">دخول</button>
-        <button class="btn secondary" id="adminModalClose">إلغاء</button>
-      </div>
-      <p class="muted" style="font-size:12px;margin-top:14px">لو لسه ما اتعملش حساب للأدمن في Firebase، لازم أحمد يعمل حساب بالإيميل ده من Firebase Console ← Authentication ← Add user، وبعدها يقدر يدخل من هنا. التطبيق نفسه مش بينشئ كلمة سر.</p>
-    </div>
-  </div>
-
-  <!-- Admin panel modal -->
-  <div class="modal-backdrop hidden" id="panelModal">
-    <div class="modal">
-      <h2>⚙️ لوحة الإدارة</h2>
-      <p class="muted">أهلاً يا أحمد. من هنا تقدر تدير كتابات أحمد ورسالة اليوم، وتشوف الصور.</p>
-      <p class="muted">الأدمن: <b id="adminEmailShown" dir="ltr"></b></p>
-      <div class="btn-row">
-        <button class="btn" id="panelGoPoems">إدارة كتابات أحمد</button>
-        <button class="btn secondary" id="panelGoMessages">تعديل رسالة اليوم</button>
-        <button class="btn secondary" id="panelGoPhotos">الصور</button>
-      </div>
-      <div id="vipSection" class="hidden" style="margin-top:16px;border-top:1px solid var(--card-border);padding-top:14px">
-        <h3 style="margin:0 0 6px">💜 VIP — الزيارات</h3>
-        <p class="muted" id="vipAlaaTotal">…</p>
-        <p class="muted" id="vipAhmedTotal">…</p>
-        <div id="vipList"></div>
-        <div class="btn-row">
-          <button class="btn small secondary" id="vipRefreshBtn">تحديث القائمة</button>
-        </div>
-        <div style="margin-top:16px;border-top:1px solid var(--card-border);padding-top:14px">
-          <h3 style="margin:0 0 6px">📖 قراءات الرسائل</h3>
-          <p class="muted" id="readsTotal">…</p>
-          <div id="readsList"></div>
-          <div class="btn-row">
-            <button class="btn small secondary" id="readsRefreshBtn">تحديث القائمة</button>
-          </div>
-        </div>
-      </div>
-      <div class="btn-row">
-        <button class="btn secondary" id="hideAdminBtn">إخفاء زر الإدارة من الجهاز ده</button>
-        <button class="btn danger" id="panelLogout">تسجيل الخروج</button>
-        <button class="btn secondary" id="panelClose">إغلاق</button>
-      </div>
-    </div>
   </div>
 
   <!-- Photo viewer modal -->
