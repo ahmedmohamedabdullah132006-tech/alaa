@@ -43,6 +43,7 @@ function showPanel() {
     listenPhotos();
     loadVipVisits();
     loadMessageReads();
+    loadSectionVisits();
   }
 }
 
@@ -344,8 +345,84 @@ async function loadMessageReads() {
   }
 }
 
+// ---------- section visits (Alaa's visits to each section) ----------
+// A SEPARATE VIP box: Alaa's visits grouped by section (Daily Messages /
+// كتابات أحمد / Photos), each with its date and time in Africa/Cairo,
+// newest first. Live listener on `section_visits` (latest 50). Only
+// Alaa's visits are ever written there; a missing `who` counts as Alaa,
+// like the visits box.
+const SECTION_LABELS = {
+  messages: '💌 الرسائل اليومية',
+  poems: '🪶 كتابات أحمد',
+  photos: '🖼️ الصور',
+};
+const SECTION_ORDER = ['messages', 'poems', 'photos'];
+let sectionVisitsUnsub = null;
+function renderSectionVisits(visits) {
+  const list = $('sectionVisitsList');
+  if (!list) return;
+  list.innerHTML = '';
+  const bySection = { messages: [], poems: [], photos: [] };
+  visits.forEach((v) => {
+    if (SECTION_ORDER.includes(v.section)) bySection[v.section].push(v);
+  });
+  SECTION_ORDER.forEach((section) => {
+    const items = bySection[section];
+    const group = document.createElement('div');
+    group.className = 'section-visit-group';
+    const title = document.createElement('h3');
+    title.className = 'section-visit-title';
+    title.textContent = SECTION_LABELS[section];
+    const count = document.createElement('span');
+    count.className = 'section-visit-count';
+    count.textContent = ` · ${items.length} زيارة`;
+    title.appendChild(count);
+    group.appendChild(title);
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'لسه مفيش زيارات للقسم ده.';
+      group.appendChild(empty);
+    } else {
+      items.forEach((v) => {
+        const div = document.createElement('div');
+        div.className = 'vip-item';
+        div.textContent = fmtCairo.format(v.at.toDate());
+        group.appendChild(div);
+      });
+    }
+    list.appendChild(group);
+  });
+}
+function loadSectionVisits() {
+  const list = $('sectionVisitsList');
+  if (!list) return;
+  list.innerHTML = '<p class="muted">جاري تحميل الزيارات…</p>';
+  if (sectionVisitsUnsub) { sectionVisitsUnsub(); sectionVisitsUnsub = null; }
+  try {
+    sectionVisitsUnsub = onSnapshot(
+      query(collection(db, 'section_visits'), orderBy('at', 'desc'), limit(50)),
+      (snap) => {
+        const visits = [];
+        snap.forEach((d) => {
+          const v = d.data();
+          // Only Alaa's visits belong here (missing `who` counts as Alaa).
+          if (v.at && v.at.toDate && v.who !== 'ahmed') visits.push(v);
+        });
+        renderSectionVisits(visits);
+      },
+      () => {
+        list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
+      },
+    );
+  } catch {
+    list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
+  }
+}
+
 $('vipRefreshBtn').addEventListener('click', loadVipVisits);
 $('readsRefreshBtn').addEventListener('click', loadMessageReads);
+$('sectionVisitsRefreshBtn').addEventListener('click', loadSectionVisits);
 
 // ---------- photos (overview + admin delete) ----------
 const photoSrc = (p) => p.url || p.imageData || '';

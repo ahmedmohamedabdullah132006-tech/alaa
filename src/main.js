@@ -29,6 +29,9 @@ onAuthStateChanged(auth, (user) => {
 
 // ---------- navigation ----------
 const navButtons = [...document.querySelectorAll('.bottom-nav button')];
+// The section currently on screen; 'messages' is the default view on load.
+let currentSection = 'messages';
+const SECTION_VIEWS = ['messages', 'poems', 'photos'];
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const el = $('view-' + name);
@@ -37,6 +40,12 @@ function showView(name) {
   window.scrollTo({ top: 0 });
   // Opening the section with a pending update marks it as seen.
   if (pendingUpdate && KIND_VIEW[pendingUpdate.kind] === name) markUpdateSeen();
+  // A real section change counts as a visit to the new section (tapping
+  // the already-active tab does not log again).
+  if (SECTION_VIEWS.includes(name) && name !== currentSection) {
+    currentSection = name;
+    logSectionVisit(name);
+  }
 }
 navButtons.forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
 
@@ -372,6 +381,47 @@ function logVisit() {
   }
 }
 
+// ---------- section visits (Alaa only, shown in the VIP box) ----------
+// Every time Alaa opens a section, one doc is written to `section_visits`
+// {at, who: 'alaa', section}. The admin is skipped entirely — same
+// pattern as logVisit(): the device flag is checked synchronously, and
+// Auth state is awaited with the ~1.5s fallback, so the admin's opens
+// are never mis-logged as Alaa's. Writes fail silently if the Firestore
+// rules for `section_visits` are not published yet, and never block
+// navigation or the app.
+function logSectionVisit(section) {
+  if (!SECTION_VIEWS.includes(section)) return;
+  if (isAdminDevice()) return; // admin device — never log
+  const write = () => {
+    try {
+      addDoc(collection(db, 'section_visits'), {
+        at: serverTimestamp(),
+        who: 'alaa',
+        section,
+      }).catch(() => {});
+    } catch { /* silent */ }
+  };
+  try {
+    if (isAdminUser(auth.currentUser)) return; // admin signed in — never log
+    let unsub = null;
+    const timer = setTimeout(() => {
+      if (unsub) { unsub(); unsub = null; }
+      if (isAdminUser(auth.currentUser) || isAdminDevice()) return;
+      write();
+    }, 1500);
+    unsub = onAuthStateChanged(auth, (user) => {
+      if (isAdminUser(user)) {
+        clearTimeout(timer);
+        if (unsub) { unsub(); unsub = null; }
+      }
+      // Signed out so far: keep waiting for the timeout — the session may
+      // still be restoring. A genuine visitor is logged as 'alaa' then.
+    });
+  } catch {
+    write();
+  }
+}
+
 // ---------- what's new alerts ----------
 const LAST_SEEN_KEY = 'cinderella_last_seen';
 const KIND_VIEW = { poem: 'poems', photo: 'photos', message: 'messages' };
@@ -477,6 +527,7 @@ listenDailyMessages();
 listenPoems();
 listenPhotos();
 logVisit();
+logSectionVisit(currentSection); // default section ('messages') counts once on load
 listenUpdates();
 
 // PWA service worker (best-effort, only when served over http)

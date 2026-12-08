@@ -113,6 +113,11 @@ footer { text-align: center; color: #8b93c9; font-size: 12px; padding: 14px; }
 .vip-tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; margin-inline-end: 7px; }
 .vip-tag-alaa { background: rgba(249, 168, 212, 0.22); color: #f9a8d4; border: 1px solid rgba(249, 168, 212, 0.45); }
 .vip-tag-ahmed { background: rgba(147, 197, 253, 0.18); color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.4); }
+/* per-section visits box in VIP: one group per section, calm rose titles */
+.section-visit-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--card-border); }
+.section-visit-group:first-child { margin-top: 6px; padding-top: 0; border-top: none; }
+.section-visit-title { margin: 0 0 4px; font-size: 16px; color: #fce7f3; }
+.section-visit-count { color: var(--accent); font-size: 13px; font-weight: 700; }
 /* read receipt button under the daily message */
 .read-btn { width: 100%; background: linear-gradient(135deg, rgba(244, 114, 182, 0.35), rgba(219, 39, 119, 0.35)); border: 1px solid rgba(249, 168, 212, 0.55); }
 .read-done { color: #f9a8d4; font-size: 15px; font-weight: 700; margin: 10px 0 0; }
