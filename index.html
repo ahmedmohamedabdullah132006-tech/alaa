@@ -82,8 +82,8 @@
           <h2>الصور</h2>
           <p class="muted">صورنا الحلوة — أحمد وآلاء يقدروا يضيفوا صور من هنا.</p>
           <div class="btn-row">
-            <label class="btn" for="photoInput" style="cursor:pointer">📷 إضافة صورة</label>
-            <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden" />
+            <label class="btn" id="photoAddLabel" for="photoInput" style="cursor:pointer">📷 إضافة صورة</label>
+            <input type="file" id="photoInput" accept="image/*" class="hidden" />
           </div>
           <p class="muted" id="photoStatus" style="font-size:13px"></p>
           <div class="photo-grid" id="photosGrid"></div>
@@ -131,8 +131,9 @@
         <button class="btn secondary" id="panelGoPhotos">الصور</button>
       </div>
       <div id="vipSection" class="hidden" style="margin-top:16px;border-top:1px solid var(--card-border);padding-top:14px">
-        <h3 style="margin:0 0 6px">💜 VIP — زيارات آلاء</h3>
-        <p class="muted" id="vipTotal">…</p>
+        <h3 style="margin:0 0 6px">💜 VIP — الزيارات</h3>
+        <p class="muted" id="vipAlaaTotal">…</p>
+        <p class="muted" id="vipAhmedTotal">…</p>
         <div id="vipList"></div>
         <div class="btn-row">
           <button class="btn small secondary" id="vipRefreshBtn">تحديث القائمة</button>
