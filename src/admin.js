@@ -2,6 +2,7 @@ import './styles.css';
 import { db, auth, ADMIN_EMAIL } from './firebase.js';
 import { todayMessage } from './messages.js';
 import { markContentUpdated } from './updates.js';
+import { captionForIndex } from './captions.js';
 import {
   collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
   onSnapshot, serverTimestamp, getDocs, query, orderBy, limit,
@@ -149,8 +150,19 @@ $('saveTodayMessageBtn').addEventListener('click', async () => {
 });
 
 // ---------- poems (full CRUD) ----------
+// Writings ACCUMULATE: adding a new writing creates a NEW document
+// (addDoc) and never touches the older ones; editing one writing updates
+// only that doc and never changes its original createdAt. The date shown
+// is the original createdAt, falling back to updatedAt when missing.
+function poemDateText(p) {
+  const t = p.createdAt || p.updatedAt;
+  return t && t.toDate ? t.toDate().toLocaleDateString('ar-EG') : '';
+}
+
 function renderPoems() {
   const list = $('poemsList');
+  const count = $('poemsCount');
+  if (count) count.textContent = `عدد الكتابات: ${poemsCache.length} — كل كتابة جديدة بتتضاف هنا، والقديم بيفضل موجود بتاريخه.`;
   if (!poemsCache.length) {
     list.innerHTML = '<div class="empty">لسه مفيش كتابات…<br/>ضيف أول كتابة من الزرار اللي فوق.</div>';
     return;
@@ -167,7 +179,8 @@ function renderPoems() {
     body.textContent = p.text || '';
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = p.createdAt?.toDate ? p.createdAt.toDate().toLocaleDateString('ar-EG') : '';
+    const dateText = poemDateText(p);
+    meta.textContent = dateText ? '📅 ' + dateText : '';
     div.append(title, body, meta);
     const row = document.createElement('div');
     row.className = 'btn-row';
@@ -223,7 +236,7 @@ $('addPoemBtn').addEventListener('click', () => {
   editingPoemId = null;
   $('poemTitle').value = '';
   $('poemText').value = '';
-  $('savePoemBtn').textContent = 'حفظ الكتابة';
+  $('savePoemBtn').textContent = 'حفظ الكتابة الجديدة';
   $('adminPoemForm').classList.remove('hidden');
   $('poemText').focus();
 });
@@ -342,15 +355,34 @@ function renderAdminPhotos() {
   const empty = $('adminPhotosEmpty');
   grid.innerHTML = '';
   let shown = 0;
-  photosCache.forEach((p) => {
+  photosCache.forEach((p, i) => {
     const src = photoSrc(p);
     if (!src) return;
+    // Same sweet word the visitor sees: the stored `caption`, or the
+    // deterministic fallback by gallery position for older photos.
+    const caption = (p.caption || '').trim() || captionForIndex(i);
     const wrap = document.createElement('div');
     wrap.style.position = 'relative';
     const img = document.createElement('img');
     img.src = src;
     img.alt = 'صورة';
     img.loading = 'lazy';
+    const cap = document.createElement('div');
+    cap.className = 'photo-caption';
+    cap.textContent = caption;
+    const actions = document.createElement('div');
+    actions.className = 'photo-admin-actions';
+    const editCap = document.createElement('button');
+    editCap.className = 'btn small secondary';
+    editCap.textContent = '✏️ تعديل الكلمة';
+    editCap.onclick = async () => {
+      const next = prompt('الكلمة الحلوة تحت الصورة:', p.caption || caption);
+      if (next === null) return; // cancelled — keep the current caption
+      try {
+        await updateDoc(doc(db, 'photos', p.id), { caption: next.trim().slice(0, 120) });
+      } catch (e) { alert('تعذّر الحفظ: ' + (e.message || e)); }
+    };
+    actions.append(editCap);
     const del = document.createElement('button');
     del.className = 'btn small danger';
     del.textContent = 'حذف';
@@ -359,7 +391,7 @@ function renderAdminPhotos() {
       if (!confirm('تحذف الصورة دي؟')) return;
       try { await deleteDoc(doc(db, 'photos', p.id)); } catch (e) { alert('تعذّر الحذف: ' + (e.message || e)); }
     };
-    wrap.append(img, del);
+    wrap.append(img, cap, actions, del);
     grid.appendChild(wrap);
     shown += 1;
   });

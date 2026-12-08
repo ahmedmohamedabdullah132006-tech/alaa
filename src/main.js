@@ -8,6 +8,7 @@ import {
 import { onAuthStateChanged } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { markContentUpdated } from './updates.js';
+import { randomCaption, captionForIndex } from './captions.js';
 
 // ---------- helpers ----------
 // NOTE: this is the visitor app. It contains NO admin login UI and no admin
@@ -105,6 +106,14 @@ $('markReadBtn').addEventListener('click', async () => {
 });
 
 // ---------- poems (read-only for visitors) ----------
+// Writings ACCUMULATE: every writing is its own Firestore document and is
+// never replaced by a newer one. The date shown is the original createdAt,
+// falling back to updatedAt when createdAt is missing.
+function poemDateText(p) {
+  const t = p.createdAt || p.updatedAt;
+  return t && t.toDate ? t.toDate().toLocaleDateString('ar-EG') : '';
+}
+
 function renderPoems() {
   const list = $('poemsList');
   if (!poemsCache.length) {
@@ -123,7 +132,8 @@ function renderPoems() {
     body.textContent = p.text || '';
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = p.createdAt?.toDate ? p.createdAt.toDate().toLocaleDateString('ar-EG') : '';
+    const dateText = poemDateText(p);
+    meta.textContent = dateText ? '📅 ' + dateText : '';
     div.append(title, body, meta);
     list.appendChild(div);
   });
@@ -160,22 +170,33 @@ function renderPhotos() {
   const empty = $('photosEmpty');
   grid.innerHTML = '';
   let shown = 0;
-  photosCache.forEach((p) => {
+  photosCache.forEach((p, i) => {
     const src = photoSrc(p);
     if (!src) return;
+    // Every photo shows a sweet word under it: the stored `caption` when
+    // present, otherwise a deterministic pick by gallery position so
+    // older photos (added before captions) still get one.
+    const caption = (p.caption || '').trim() || captionForIndex(i);
+    const fig = document.createElement('figure');
+    fig.className = 'photo-item';
     const img = document.createElement('img');
     img.src = src;
     img.alt = 'صورة';
     img.loading = 'lazy';
+    const cap = document.createElement('figcaption');
+    cap.className = 'photo-caption';
+    cap.textContent = caption;
+    fig.append(img, cap);
     img.onclick = () => {
       $('photoModalImg').src = src;
+      $('photoModalCaption').textContent = caption;
       const d = photoDate(p);
       $('photoModalMeta').textContent =
         (p.addedBy || (p.by === 'ahmed' ? 'أحمد (الأدمن)' : 'آلاء')) +
         (d ? ' — ' + d.toLocaleDateString('ar-EG') : '');
       $('photoModal').classList.remove('hidden');
     };
-    grid.appendChild(img);
+    grid.appendChild(fig);
     shown += 1;
   });
   empty.classList.toggle('hidden', shown > 0);
@@ -255,7 +276,10 @@ $('photoInput').addEventListener('change', async (e) => {
   try {
     const blob = await downscaleImage(file, 0.82);
     const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const base = { at: serverTimestamp(), createdAt: serverTimestamp(), by, addedBy };
+    // A sweet word is picked automatically for the photo — the uploader
+    // types nothing. It rides in `base`, so BOTH upload paths (Storage
+    // URL and the data-URL fallback) store it in the photo doc.
+    const base = { at: serverTimestamp(), createdAt: serverTimestamp(), by, addedBy, caption: randomCaption() };
     let docData;
     try {
       const storageRef = ref(storage, `photos/${name}`);
