@@ -233,28 +233,38 @@ $('savePoemBtn').addEventListener('click', async () => {
 });
 
 // ---------- photos ----------
+// Resolve the displayable image for a photo doc: Storage download URL or
+// the data-URL fallback stored in `imageData`.
+const photoSrc = (p) => p.url || p.imageData || '';
+const photoDate = (p) => {
+  const t = p.at || p.createdAt;
+  return t && t.toDate ? t.toDate() : null;
+};
+
 function renderPhotos() {
   const grid = $('photosGrid');
   const empty = $('photosEmpty');
   grid.innerHTML = '';
-  if (!photosCache.length) {
-    empty.classList.remove('hidden');
-    return;
-  }
-  empty.classList.add('hidden');
+  let shown = 0;
   photosCache.forEach((p) => {
+    const src = photoSrc(p);
+    if (!src) return;
     const img = document.createElement('img');
-    img.src = p.url;
+    img.src = src;
     img.alt = 'صورة';
     img.loading = 'lazy';
     img.onclick = () => {
-      $('photoModalImg').src = p.url;
-      $('photoModalMeta').textContent = (p.addedBy || 'صورة') +
-        (p.createdAt?.toDate ? ' — ' + p.createdAt.toDate().toLocaleDateString('ar-EG') : '');
+      $('photoModalImg').src = src;
+      const d = photoDate(p);
+      $('photoModalMeta').textContent =
+        (p.addedBy || (p.by === 'ahmed' ? 'أحمد (الأدمن)' : 'آلاء')) +
+        (d ? ' — ' + d.toLocaleDateString('ar-EG') : '');
       $('photoModal').classList.remove('hidden');
     };
     grid.appendChild(img);
+    shown += 1;
   });
+  empty.classList.toggle('hidden', shown > 0);
 }
 
 function listenPhotos() {
@@ -263,9 +273,11 @@ function listenPhotos() {
       photosCache = [];
       snap.forEach((d) => photosCache.push({ id: d.id, ...d.data() }));
       photosCache.sort((a, b) => {
-        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return tb - ta;
+        const tOf = (d) => {
+          const t = d.at || d.createdAt;
+          return t && t.toMillis ? t.toMillis() : 0;
+        };
+        return tOf(b) - tOf(a);
       });
       renderPhotos();
     }, () => renderPhotos());
@@ -274,58 +286,90 @@ function listenPhotos() {
   }
 }
 
-function downscaleImage(file) {
+// Downscale to max 1280px on the longest side, JPEG quality ~0.82, so
+// uploads stay small and the Firestore data-URL fallback stays under the
+// 1 MB document limit.
+function downscaleImage(file, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      const max = 900;
+      const max = 1280;
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('تعذّر تجهيز الصورة'))), 'image/jpeg', 0.75);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('تعذّر تجهيز الصورة'))), 'image/jpeg', quality);
     };
-    img.onerror = () => reject(new Error('تعذّر قراءة الصورة'));
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذّر قراءة الصورة')); };
     img.src = url;
   });
 }
 
+function blobToDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('تعذّر تجهيز الصورة'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Add photo — open to BOTH the admin (Ahmed, signed in) and the visitor
+// (Alaa, no login). There is no auth gate here on purpose.
 $('photoInput').addEventListener('change', async (e) => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
   const status = $('photoStatus');
-  status.textContent = 'جاري رفع الصورة…';
+  const label = $('photoAddLabel');
+  if (!file.type || !file.type.startsWith('image/')) {
+    status.textContent = 'اختاري ملف صورة من فضلك.';
+    return;
+  }
+  const setUploading = (on) => {
+    if (!label) return;
+    label.classList.toggle('uploading', on);
+    label.textContent = on ? 'جارٍ رفع الصورة…' : '📷 إضافة صورة';
+  };
+  setUploading(true);
+  status.textContent = 'جارٍ رفع الصورة…';
+  const by = isAdmin ? 'ahmed' : 'alaa';
   const addedBy = isAdmin ? 'أحمد (الأدمن)' : 'آلاء';
   try {
-    const blob = await downscaleImage(file);
+    const blob = await downscaleImage(file, 0.82);
     const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    let url = null;
-    let storedAs = 'storage';
+    const base = { at: serverTimestamp(), createdAt: serverTimestamp(), by, addedBy };
+    let docData;
     try {
       const storageRef = ref(storage, `photos/${name}`);
       await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
-      url = await getDownloadURL(storageRef);
+      const url = await getDownloadURL(storageRef);
+      docData = { ...base, url, storedAs: 'storage' };
     } catch (storageErr) {
-      // Fallback: Storage not enabled / rules block upload — store as data URL in Firestore.
-      storedAs = 'dataUrl';
-      url = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.readAsDataURL(blob);
-      });
-      status.textContent = 'ملاحظة: التخزين السحابي غير متاح حاليًا، فاتحفظت الصورة داخل قاعدة البيانات (قد تكون أبطأ). فعّل Firebase Storage من Console لرفع أسرع.';
+      // Fallback: Storage unavailable / rules block the upload — keep the
+      // photo as a data URL inside the Firestore doc so it still appears
+      // in the gallery. Re-encode smaller if needed to stay under the
+      // Firestore 1 MB document limit.
+      let dataUrl = await blobToDataURL(blob);
+      for (const q of [0.7, 0.55]) {
+        if (dataUrl.length <= 900000) break;
+        dataUrl = await blobToDataURL(await downscaleImage(file, q));
+      }
+      if (dataUrl.length > 950000) throw new Error('الصورة كبيرة جدًا حتى بعد التصغير، جرّبي صورة أصغر.');
+      docData = { ...base, imageData: dataUrl, storedAs: 'dataUrl' };
     }
-    await addDoc(collection(db, 'photos'), {
-      url, storedAs, addedBy, createdAt: serverTimestamp(),
-    });
+    await addDoc(collection(db, 'photos'), docData);
     markContentUpdated('photo', 'صورة جديدة في الألبوم');
-    if (storedAs === 'storage') status.textContent = 'تمت إضافة الصورة بنجاح ✨';
+    status.textContent = docData.storedAs === 'storage'
+      ? 'تمت إضافة الصورة بنجاح ✨'
+      : 'تمت إضافة الصورة بنجاح ✨ (حُفظت داخل قاعدة البيانات لأن التخزين السحابي غير متاح حاليًا)';
   } catch (err) {
     status.textContent = 'تعذّر إضافة الصورة: ' + (err.message || err);
+  } finally {
+    setUploading(false);
   }
 });
 
@@ -471,10 +515,12 @@ onAuthStateChanged(auth, (user) => {
 
 // ---------- VIP visits (admin only) ----------
 async function loadVipVisits() {
-  const total = $('vipTotal');
+  const alaaTotal = $('vipAlaaTotal');
+  const ahmedTotal = $('vipAhmedTotal');
   const list = $('vipList');
-  if (!total || !list) return;
-  total.textContent = 'جاري تحميل الزيارات…';
+  if (!list) return;
+  if (alaaTotal) alaaTotal.textContent = 'جاري تحميل الزيارات…';
+  if (ahmedTotal) ahmedTotal.textContent = '';
   list.innerHTML = '';
   try {
     const snap = await getDocs(query(collection(db, 'visits'), orderBy('at', 'desc'), limit(50)));
@@ -483,7 +529,12 @@ async function loadVipVisits() {
       const v = d.data();
       if (v.at && v.at.toDate) visits.push(v);
     });
-    total.textContent = `عدد الزيارات: ${visits.length}`;
+    // Visits logged before tagging have no `who` — they count as Alaa's.
+    const whoOf = (v) => (v.who === 'ahmed' ? 'ahmed' : 'alaa');
+    const alaaCount = visits.filter((v) => whoOf(v) === 'alaa').length;
+    const ahmedCount = visits.length - alaaCount;
+    if (alaaTotal) alaaTotal.textContent = `زيارات آلاء: ${alaaCount}`;
+    if (ahmedTotal) ahmedTotal.textContent = `زيارات أحمد: ${ahmedCount}`;
     if (!visits.length) {
       list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
       return;
@@ -494,13 +545,18 @@ async function loadVipVisits() {
       hour: '2-digit', minute: '2-digit',
     });
     visits.forEach((v) => {
+      const who = whoOf(v);
       const div = document.createElement('div');
       div.className = 'vip-item';
-      div.textContent = fmt.format(v.at.toDate());
+      const tag = document.createElement('span');
+      tag.className = 'vip-tag ' + (who === 'ahmed' ? 'vip-tag-ahmed' : 'vip-tag-alaa');
+      tag.textContent = who === 'ahmed' ? 'أحمد' : 'آلاء';
+      div.append(tag, document.createTextNode(fmt.format(v.at.toDate())));
       list.appendChild(div);
     });
   } catch {
-    total.textContent = '';
+    if (alaaTotal) alaaTotal.textContent = '';
+    if (ahmedTotal) ahmedTotal.textContent = '';
     list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
   }
 }
@@ -543,13 +599,45 @@ async function loadMessageReads() {
 }
 
 // Log this visit (fails silently if Firestore rules block the write).
+// Tag who opened the app: 'ahmed' when the admin is signed in, else 'alaa'.
+// Auth state restores asynchronously, so we wait for it to settle: if the
+// admin user is already known, log immediately; otherwise wait for
+// onAuthStateChanged to report a signed-in admin, or fall back after ~1.5s
+// and log as 'alaa'. Never log the same visit twice (visitLogged guard).
+let visitLogged = false;
 function logVisit() {
+  if (visitLogged) return;
+  const isAdminUser = (user) => !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
+  const writeVisit = (who) => {
+    if (visitLogged) return;
+    visitLogged = true;
+    try {
+      addDoc(collection(db, 'visits'), {
+        at: serverTimestamp(),
+        who,
+        ua: (navigator.userAgent || '').slice(0, 120),
+      }).catch(() => {});
+    } catch { /* silent */ }
+  };
   try {
-    addDoc(collection(db, 'visits'), {
-      at: serverTimestamp(),
-      ua: (navigator.userAgent || '').slice(0, 120),
-    }).catch(() => {});
-  } catch { /* silent */ }
+    if (isAdminUser(auth.currentUser)) { writeVisit('ahmed'); return; }
+    let unsub = null;
+    const timer = setTimeout(() => {
+      if (unsub) { unsub(); unsub = null; }
+      writeVisit(isAdminUser(auth.currentUser) ? 'ahmed' : 'alaa');
+    }, 1500);
+    unsub = onAuthStateChanged(auth, (user) => {
+      if (isAdminUser(user)) {
+        clearTimeout(timer);
+        if (unsub) { unsub(); unsub = null; }
+        writeVisit('ahmed');
+      }
+      // Signed out so far: keep waiting for the timeout — the session may
+      // still be restoring. A genuine visitor is logged as 'alaa' then.
+    });
+  } catch {
+    writeVisit('alaa');
+  }
 }
 
 // ---------- what's new alerts ----------
