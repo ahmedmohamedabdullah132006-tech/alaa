@@ -1,22 +1,30 @@
 import './styles.css';
-import { db, auth, storage, ADMIN_EMAIL } from './firebase.js';
+import { db, auth, ADMIN_EMAIL } from './firebase.js';
 import { DAILY_MESSAGES, todayMessage } from './messages.js';
 import {
-  collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
-  onSnapshot, serverTimestamp, getDocs, query, orderBy, limit,
+  collection, doc, addDoc,
+  onSnapshot, serverTimestamp,
 } from 'firebase/firestore';
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { markContentUpdated } from './updates.js';
 
 // ---------- helpers ----------
+// NOTE: this is the visitor app. It contains NO admin login UI and no admin
+// panel. Admin work happens on the separate admin page (admin.html).
+// The only admin-related state here is a boolean used to tag visits and
+// photos ("ahmed" when the admin is signed in, else "alaa").
 const $ = (id) => document.getElementById(id);
-const isAdminDeviceHidden = () => localStorage.getItem('alaa_world_admin_hidden') === '1';
 
 let isAdmin = false;
-let editingPoemId = null;
 let remoteMessages = new Map(); // dayNumber -> text
 let poemsCache = [];
 let photosCache = [];
+
+// Session state only (drives visit/photo tagging, never any admin UI).
+onAuthStateChanged(auth, (user) => {
+  isAdmin = !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
+});
 
 // ---------- navigation ----------
 const navButtons = [...document.querySelectorAll('.bottom-nav button')];
@@ -43,8 +51,6 @@ function renderToday() {
   $('dayNumber').textContent = `اليوم ${dayNumber}`;
   $('todayMessage').textContent = finalText;
   $('messageSource').textContent = '';
-  const input = $('todayMessageInput');
-  if (input && document.activeElement !== input) input.value = finalText;
   updateReadButton();
   return { dayNumber, finalText, index };
 }
@@ -98,28 +104,7 @@ $('markReadBtn').addEventListener('click', async () => {
   btn.disabled = false;
 });
 
-// Admin: edit today's message
-$('saveTodayMessageBtn').addEventListener('click', async () => {
-  if (!isAdmin) return;
-  const { dayNumber } = todayMessage(new Date());
-  const text = $('todayMessageInput').value.trim();
-  if (!text) return;
-  const btn = $('saveTodayMessageBtn');
-  btn.disabled = true;
-  try {
-    await setDoc(doc(db, 'daily_messages', `day-${dayNumber}`), {
-      day: dayNumber, text, updatedAt: serverTimestamp(), updatedBy: ADMIN_EMAIL,
-    });
-    markContentUpdated('message', 'أحمد حدّث رسالة اليوم');
-    alert('تم حفظ رسالة اليوم، وهتوصل لكل الأجهزة فورًا.');
-  } catch (e) {
-    alert('تعذّر الحفظ: ' + (e.message || e));
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// ---------- poems ----------
+// ---------- poems (read-only for visitors) ----------
 function renderPoems() {
   const list = $('poemsList');
   if (!poemsCache.length) {
@@ -140,20 +125,6 @@ function renderPoems() {
     meta.className = 'meta';
     meta.textContent = p.createdAt?.toDate ? p.createdAt.toDate().toLocaleDateString('ar-EG') : '';
     div.append(title, body, meta);
-    if (isAdmin) {
-      const row = document.createElement('div');
-      row.className = 'btn-row';
-      const edit = document.createElement('button');
-      edit.className = 'btn small secondary';
-      edit.textContent = 'تعديل';
-      edit.onclick = () => startEditPoem(p);
-      const del = document.createElement('button');
-      del.className = 'btn small danger';
-      del.textContent = 'حذف';
-      del.onclick = () => deletePoem(p.id);
-      row.append(edit, del);
-      div.appendChild(row);
-    }
     list.appendChild(div);
   });
 }
@@ -174,63 +145,6 @@ function listenPoems() {
     renderPoems();
   }
 }
-
-function startEditPoem(p) {
-  editingPoemId = p.id;
-  $('poemTitle').value = p.title || '';
-  $('poemText').value = p.text || '';
-  $('adminPoemForm').classList.remove('hidden');
-  $('savePoemBtn').textContent = 'حفظ التعديل';
-  showView('poems');
-  $('poemText').focus();
-}
-
-async function deletePoem(id) {
-  if (!isAdmin) return;
-  if (!confirm('تحذف الكتابة دي؟')) return;
-  try {
-    await deleteDoc(doc(db, 'poems', id));
-    markContentUpdated('poem', 'تحديث جديد في كتابات أحمد');
-  } catch (e) { alert('تعذّر الحذف: ' + (e.message || e)); }
-}
-
-$('addPoemBtn').addEventListener('click', () => {
-  editingPoemId = null;
-  $('poemTitle').value = '';
-  $('poemText').value = '';
-  $('savePoemBtn').textContent = 'حفظ الكتابة';
-  $('adminPoemForm').classList.remove('hidden');
-  $('poemText').focus();
-});
-$('cancelPoemBtn').addEventListener('click', () => {
-  editingPoemId = null;
-  $('adminPoemForm').classList.add('hidden');
-});
-$('savePoemBtn').addEventListener('click', async () => {
-  if (!isAdmin) return;
-  const title = $('poemTitle').value.trim();
-  const text = $('poemText').value.trim();
-  if (!text) { alert('اكتب النص الأول.'); return; }
-  const btn = $('savePoemBtn');
-  btn.disabled = true;
-  const wasEditing = !!editingPoemId;
-  try {
-    if (editingPoemId) {
-      await updateDoc(doc(db, 'poems', editingPoemId), { title, text, updatedAt: serverTimestamp() });
-    } else {
-      await addDoc(collection(db, 'poems'), { title, text, createdAt: serverTimestamp(), createdBy: ADMIN_EMAIL });
-    }
-    markContentUpdated('poem', wasEditing ? 'أحمد عدّل كتابة في كتابات أحمد' : 'أحمد أضاف كتابة جديدة في كتابات أحمد');
-    editingPoemId = null;
-    $('adminPoemForm').classList.add('hidden');
-    $('poemTitle').value = '';
-    $('poemText').value = '';
-  } catch (e) {
-    alert('تعذّر الحفظ: ' + (e.message || e));
-  } finally {
-    btn.disabled = false;
-  }
-});
 
 // ---------- photos ----------
 // Resolve the displayable image for a photo doc: Storage download URL or
@@ -378,226 +292,7 @@ $('photoModal').addEventListener('click', (e) => {
   if (e.target === $('photoModal')) $('photoModal').classList.add('hidden');
 });
 
-// ---------- admin: hidden reveal + login ----------
-function showAdminModal() {
-  $('adminError').classList.add('hidden');
-  $('adminModal').classList.remove('hidden');
-  $('adminPassword').value = '';
-  $('adminPassword').focus();
-}
-
-let tapCount = 0;
-let tapTimer = null;
-const titleEl = $('appTitle');
-titleEl.addEventListener('click', () => {
-  tapCount += 1;
-  clearTimeout(tapTimer);
-  tapTimer = setTimeout(() => { tapCount = 0; }, 3000);
-  if (tapCount >= 5) {
-    tapCount = 0;
-    revealAdmin();
-  }
-});
-// Long-press (2s) also reveals
-let pressTimer = null;
-titleEl.addEventListener('pointerdown', () => {
-  pressTimer = setTimeout(() => revealAdmin(), 2000);
-});
-['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
-  titleEl.addEventListener(ev, () => clearTimeout(pressTimer)));
-
-function revealAdmin() {
-  localStorage.removeItem('alaa_world_admin_hidden');
-  if (isAdmin) {
-    openAdminPanel();
-  } else {
-    showAdminModal();
-  }
-}
-
-function applyAdminUI() {
-  const show = isAdmin && !isAdminDeviceHidden();
-  $('adminStrip').classList.toggle('hidden', !show);
-  $('addPoemRow').style.display = isAdmin ? 'flex' : 'none';
-  if (!isAdmin) $('adminPoemForm').classList.add('hidden');
-  $('adminMessageEdit').classList.toggle('hidden', !isAdmin);
-  $('adminEmailShown').textContent = isAdmin ? ADMIN_EMAIL : '';
-  $('vipSection').classList.toggle('hidden', !isAdmin);
-  renderPoems();
-}
-
-$('adminModalClose').addEventListener('click', () => $('adminModal').classList.add('hidden'));
-$('adminLoginBtn').addEventListener('click', async () => {
-  const email = $('adminEmail').value.trim();
-  const password = $('adminPassword').value;
-  const err = $('adminError');
-  err.classList.add('hidden');
-  if (email.toLowerCase() !== ADMIN_EMAIL) {
-    err.textContent = 'الدخول ده للأدمن بس بالإيميل المحدد.';
-    err.classList.remove('hidden');
-    return;
-  }
-  if (!password) {
-    err.textContent = 'اكتب كلمة السر.';
-    err.classList.remove('hidden');
-    return;
-  }
-  const btn = $('adminLoginBtn');
-  btn.disabled = true;
-  btn.textContent = 'جاري الدخول…';
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-    localStorage.setItem('alaa_world_admin', '1');
-    localStorage.removeItem('alaa_world_admin_hidden');
-    $('adminModal').classList.add('hidden');
-    openAdminPanel();
-  } catch (e) {
-    const code = e.code || '';
-    err.textContent =
-      code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found'
-        ? 'الإيميل أو كلمة السر غلط، أو لسه ما اتعملش حساب أدمن بالإيميل ده في Firebase. راجع README لخطوات إنشاء الحساب.'
-        : 'تعذّر الدخول: ' + (e.message || e);
-    err.classList.remove('hidden');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'دخول';
-  }
-});
-
-function openAdminPanel() {
-  $('panelModal').classList.remove('hidden');
-  if (isAdmin) {
-    $('vipSection').classList.remove('hidden');
-    loadVipVisits();
-    loadMessageReads();
-  }
-}
-$('adminBtn').addEventListener('click', openAdminPanel);
-$('panelClose').addEventListener('click', () => $('panelModal').classList.add('hidden'));
-$('panelGoPoems').addEventListener('click', () => {
-  $('panelModal').classList.add('hidden');
-  showView('poems');
-  $('addPoemBtn').click();
-});
-$('panelGoMessages').addEventListener('click', () => {
-  $('panelModal').classList.add('hidden');
-  showView('messages');
-  $('adminMessageEdit').classList.remove('hidden');
-  $('todayMessageInput').focus();
-});
-$('panelGoPhotos').addEventListener('click', () => {
-  $('panelModal').classList.add('hidden');
-  showView('photos');
-});
-$('vipRefreshBtn').addEventListener('click', loadVipVisits);
-$('readsRefreshBtn').addEventListener('click', loadMessageReads);
-
-async function doLogout() {
-  try { await signOut(auth); } catch { /* ignore */ }
-  localStorage.removeItem('alaa_world_admin');
-  localStorage.removeItem('alaa_world_admin_hidden');
-  $('panelModal').classList.add('hidden');
-}
-$('logoutBtn').addEventListener('click', doLogout);
-$('panelLogout').addEventListener('click', doLogout);
-$('hideAdminBtn').addEventListener('click', () => {
-  localStorage.setItem('alaa_world_admin_hidden', '1');
-  $('panelModal').classList.add('hidden');
-  applyAdminUI();
-  alert('تم إخفاء زر الإدارة من الجهاز ده. لإظهاره تاني، اضغط على عنوان «Cinderella» فوق 5 مرات بسرعة.');
-});
-
-onAuthStateChanged(auth, (user) => {
-  isAdmin = !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL;
-  if (isAdmin) localStorage.setItem('alaa_world_admin', '1');
-  applyAdminUI();
-});
-
-// ---------- VIP visits (admin only) ----------
-async function loadVipVisits() {
-  const alaaTotal = $('vipAlaaTotal');
-  const ahmedTotal = $('vipAhmedTotal');
-  const list = $('vipList');
-  if (!list) return;
-  if (alaaTotal) alaaTotal.textContent = 'جاري تحميل الزيارات…';
-  if (ahmedTotal) ahmedTotal.textContent = '';
-  list.innerHTML = '';
-  try {
-    const snap = await getDocs(query(collection(db, 'visits'), orderBy('at', 'desc'), limit(50)));
-    const visits = [];
-    snap.forEach((d) => {
-      const v = d.data();
-      if (v.at && v.at.toDate) visits.push(v);
-    });
-    // Visits logged before tagging have no `who` — they count as Alaa's.
-    const whoOf = (v) => (v.who === 'ahmed' ? 'ahmed' : 'alaa');
-    const alaaCount = visits.filter((v) => whoOf(v) === 'alaa').length;
-    const ahmedCount = visits.length - alaaCount;
-    if (alaaTotal) alaaTotal.textContent = `زيارات آلاء: ${alaaCount}`;
-    if (ahmedTotal) ahmedTotal.textContent = `زيارات أحمد: ${ahmedCount}`;
-    if (!visits.length) {
-      list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
-      return;
-    }
-    const fmt = new Intl.DateTimeFormat('ar-EG', {
-      timeZone: 'Africa/Cairo',
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    });
-    visits.forEach((v) => {
-      const who = whoOf(v);
-      const div = document.createElement('div');
-      div.className = 'vip-item';
-      const tag = document.createElement('span');
-      tag.className = 'vip-tag ' + (who === 'ahmed' ? 'vip-tag-ahmed' : 'vip-tag-alaa');
-      tag.textContent = who === 'ahmed' ? 'أحمد' : 'آلاء';
-      div.append(tag, document.createTextNode(fmt.format(v.at.toDate())));
-      list.appendChild(div);
-    });
-  } catch {
-    if (alaaTotal) alaaTotal.textContent = '';
-    if (ahmedTotal) ahmedTotal.textContent = '';
-    list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
-  }
-}
-
-// Admin-only: list of message reads (same pattern as VIP visits).
-async function loadMessageReads() {
-  const total = $('readsTotal');
-  const list = $('readsList');
-  if (!total || !list) return;
-  total.textContent = 'جاري تحميل القراءات…';
-  list.innerHTML = '';
-  try {
-    const snap = await getDocs(query(collection(db, 'message_reads'), orderBy('at', 'desc'), limit(50)));
-    const reads = [];
-    snap.forEach((d) => {
-      const r = d.data();
-      if (r.at && r.at.toDate) reads.push(r);
-    });
-    total.textContent = `عدد القراءات: ${reads.length}`;
-    if (!reads.length) {
-      list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
-      return;
-    }
-    const fmt = new Intl.DateTimeFormat('ar-EG', {
-      timeZone: 'Africa/Cairo',
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    });
-    reads.forEach((r) => {
-      const div = document.createElement('div');
-      div.className = 'vip-item';
-      const dayLabel = r.day ? `رسالة اليوم ${r.day}` : 'رسالة اليوم';
-      div.textContent = `${dayLabel} — ${fmt.format(r.at.toDate())}`;
-      list.appendChild(div);
-    });
-  } catch {
-    total.textContent = '';
-    list.innerHTML = '<p class="muted">لا توجد بيانات بعد أو لا توجد صلاحية للعرض.</p>';
-  }
-}
-
+// ---------- visit logging (tag who opened the app) ----------
 // Log this visit (fails silently if Firestore rules block the write).
 // Tag who opened the app: 'ahmed' when the admin is signed in, else 'alaa'.
 // Auth state restores asynchronously, so we wait for it to settle: if the
@@ -644,14 +339,6 @@ function logVisit() {
 const LAST_SEEN_KEY = 'cinderella_last_seen';
 const KIND_VIEW = { poem: 'poems', photo: 'photos', message: 'messages' };
 let pendingUpdate = null; // { ms, kind, label }
-
-async function markContentUpdated(kind, label) {
-  try {
-    await setDoc(doc(db, 'meta', 'updates'), {
-      updatedAt: serverTimestamp(), kind, label,
-    });
-  } catch { /* silent — rules may block */ }
-}
 
 function markUpdateSeen() {
   if (!pendingUpdate) return;
@@ -703,6 +390,25 @@ $('whatsNewClose').addEventListener('click', (e) => {
   e.stopPropagation();
   markUpdateSeen();
 });
+
+// ---------- discreet admin entry ----------
+// Triple-tap on the small footer text opens the separate admin page.
+// No visible button, no hint — nothing a visitor would notice or reach
+// by accident.
+let footerTaps = 0;
+let footerTimer = null;
+const footerEl = $('appFooter');
+if (footerEl) {
+  footerEl.addEventListener('click', () => {
+    footerTaps += 1;
+    clearTimeout(footerTimer);
+    footerTimer = setTimeout(() => { footerTaps = 0; }, 2000);
+    if (footerTaps >= 3) {
+      footerTaps = 0;
+      window.location.href = './admin.html';
+    }
+  });
+}
 
 // ---------- boot ----------
 renderToday();
