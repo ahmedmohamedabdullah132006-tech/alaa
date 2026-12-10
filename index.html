@@ -3,18 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1030" />
+  <meta name="theme-color" content="#1d0f1e" />
   <meta name="description" content="Cinderella — سندريلا: رسائل يومية هادئة، كتابات، وصور. خلفية مجرّة هادئة ومريحة." />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.png" type="image/png" />
   <title>Cinderella — سندريلا</title>
 </head>
 <body>
+  <!-- Ambient falling hearts — fixed layer behind ALL content, never covers text or taps -->
+  <div id="heartsRain" class="hearts-rain" aria-hidden="true"></div>
+
   <!-- Welcome screen — shown on every app load, before the main page -->
   <div id="welcomeOverlay" class="welcome-overlay">
+    <!-- Hearts over the welcome photo, behind the welcome text -->
+    <div id="welcomeHearts" class="hearts-rain" aria-hidden="true"></div>
     <div class="welcome-inner">
       <div class="stars-row">✦ ♡ ✦</div>
       <h1 class="welcome-title">نورتي يا سندريلا</h1>
+      <p class="welcome-moon">اهلا يا اهل القمر</p>
       <p class="welcome-subtitle">مكانك الهادي مستنيكي ♡</p>
       <button class="btn welcome-enter" id="welcomeEnterBtn">ادخلي ♡</button>
     </div>
