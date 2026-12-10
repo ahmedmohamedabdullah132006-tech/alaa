@@ -654,8 +654,8 @@ function requestPushToken() {
 // v1.5 has no DownloadListener, so WebView drops the download silently.
 // The button works in Chrome and in v2.0+ wrappers. The reliable path
 // for Alaa is Ahmed sending her the APK file once, as he did for v1.5.
-const UPDATE_VERSION = '2.0';
-const UPDATE_APK_URL = './app/Cinderella-v2.0.apk';
+const UPDATE_VERSION = '2.1.0';
+const UPDATE_APK_URL = './app/Cinderella-v2.1.0.apk';
 const UPDATE_DISMISS_KEY = 'cinderella_update_dismissed_' + UPDATE_VERSION;
 function maybeShowUpdateBanner() {
   try {
