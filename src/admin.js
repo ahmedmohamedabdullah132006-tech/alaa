@@ -84,13 +84,19 @@ async function doLogin() {
   const btn = $('loginBtn');
   btn.disabled = true;
   btn.textContent = 'جاري الدخول…';
+  // Safety net: Firebase should answer in seconds. If the request hangs
+  // (slow/flaky network in the WebView), stop waiting after 20s and say so
+  // instead of looking stuck forever on "جاري الدخول…".
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 20000));
   try {
-    await signInWithEmailAndPassword(auth, email, password);
+    await Promise.race([signInWithEmailAndPassword(auth, email, password), timeout]);
     try { localStorage.setItem('cinderella_admin_device', '1'); } catch { /* storage unavailable */ }
     $('loginPassword').value = '';
     // onAuthStateChanged flips to the panel.
   } catch (e) {
-    err.textContent = loginErrorMessage(e);
+    err.textContent = e.message === 'timeout'
+      ? 'الطلب اتأخر أوي — النت بطيء أو الطلب ماوصلش. اقفل التطبيق وافتحه تاني وحاول تاني.'
+      : loginErrorMessage(e);
     err.classList.remove('hidden');
   } finally {
     btn.disabled = false;
