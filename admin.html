@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1d0f1e" />
+  <script>
+    /* Pre-paint: apply the cached theme (chosen in the main app) so the
+       admin page matches it. No admin logic lives here. */
+    try { var __t = localStorage.getItem('cinderella_theme'); if (__t && __t !== 'cinderella') document.documentElement.setAttribute('data-theme', __t); } catch (e) {}
+  </script>
   <meta name="description" content="Cinderella — صفحة إدارة أحمد: كتابات، رسالة اليوم، VIP، والصور." />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.png" type="image/png" />
