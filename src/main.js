@@ -664,6 +664,32 @@ listenPhotos();
 // is logged when the overlay is dismissed.
 listenUpdates();
 
+// ---------- ambient falling hearts (behind all content, never covers text) ----------
+// Small pink hearts fall slowly with a slight side-to-side drift, looping forever.
+// Each heart randomizes its size (8–18px), fall time (14–20s) and opacity (0.25–0.4);
+// a negative animation-delay spreads them along the fall path so ~10–14 are on
+// screen at once. The layer is pointer-events: none and z-index 0 (behind #app,
+// the nav and the modal), and inside the welcome overlay it sits above the photo
+// but below the welcome text — so hearts can never cover text or intercept taps.
+function spawnHearts(containerId, count) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span');
+    el.className = 'falling-heart';
+    el.textContent = '♡';
+    const duration = 14 + Math.random() * 6; // 14–20s slow fall
+    el.style.left = (Math.random() * 100).toFixed(2) + '%';
+    el.style.fontSize = (8 + Math.random() * 10).toFixed(0) + 'px'; // 8–18px
+    el.style.setProperty('--heart-opacity', (0.25 + Math.random() * 0.15).toFixed(2));
+    el.style.animationDuration = duration.toFixed(1) + 's';
+    el.style.animationDelay = (-Math.random() * duration).toFixed(1) + 's';
+    container.appendChild(el);
+  }
+}
+spawnHearts('heartsRain', 12);    // main pages: behind the cards, visible in the gaps/edges
+spawnHearts('welcomeHearts', 10); // welcome screen: over the photo, behind the text
+
 // PWA service worker (best-effort, only when served over http)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
