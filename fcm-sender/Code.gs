@@ -9,26 +9,27 @@
  * project is separate and is NOT touched by this script).
  *
  * ============ SETUP (needs Ahmed, one time) ============
- * 1) Service account (Google Cloud Console):
- *    - Open https://console.cloud.google.com/iam-admin/serviceaccounts?project=processing-hub-93f97
- *    - Create a service account, e.g. "cinderella-fcm-sender".
- *    - Grant it TWO roles: "Firebase Cloud Messaging Admin"
- *      (roles/firebasecloudmessaging.admin) and "Cloud Datastore User"
- *      (roles/datastore.user). (No Editor/Owner — least privilege.)
- *    - Create a JSON key for it and download the file. KEEP IT PRIVATE:
- *      never commit it, never paste it in chat, never put it in the repo.
- * 2) Apps Script project:
+ * NO service account, NO key file: the script uses its OWN OAuth
+ * token (ScriptApp.getOAuthToken()). The manifest (appsscript.json)
+ * declares the only two scopes the script needs — Firebase Messaging
+ * (to send via FCM HTTP v1) and Datastore (to read Firestore via
+ * REST) — so this token is valid for both APIs.
+ * 1) Apps Script project:
  *    - Go to https://script.google.com > New project, paste this whole
- *      file as Code.gs.
- *    - Project Settings > Time zone: (GMT+02:00) Africa/Cairo — the
- *      midnight trigger must fire at 00:00 Cairo time.
- *    - Project Settings > Script properties, add:
- *        SA_CLIENT_EMAIL = the service account email (…@processing-hub-93f97.iam.gserviceaccount.com)
- *        SA_PRIVATE_KEY  = the private_key from the JSON (keep the
- *                          -----BEGIN PRIVATE KEY----- lines; paste it
- *                          with \n as a literal backslash-n)
- *      Optional: notify_visits = "off" to stop "Alaa opened the app"
+ *      file as Code.gs AND the appsscript.json content as the project
+ *      manifest (the appsscript.json file in the editor).
+ *    - Time zone is Africa/Cairo (set in the manifest; also check
+ *      Project Settings) — the midnight trigger must fire at 00:00
+ *      Cairo time.
+ *    - No script properties are needed for auth. Optional:
+ *        notify_visits = "off" to stop "Alaa opened the app"
  *      notifications (they fire once per app open and can be frequent).
+ * 2) Triggers + authorization: in the Apps Script editor, run
+ *    setupTriggers() ONCE. Google will ask Ahmed to approve the
+ *    script's access — approve the two scopes (Firebase Messaging
+ *    + Datastore). It creates: (a) dailyMessageJob every day at
+ *    00:00 (Cairo), (b) pollJob every 10 minutes. Re-run it after
+ *    any edit.
  * 3) Firestore rule for push_tokens — publish this in the Firebase
  *    console (Firestore > Rules) for project processing-hub-93f97:
  *        match /push_tokens/{token} {
@@ -39,14 +40,11 @@
  *        }
  *    (Public create/update: the app writes its token from the WebView
  *    with no login. Tokens are never publicly readable — only the admin.)
- * 4) Triggers: in the Apps Script editor, run setupTriggers() ONCE.
- *    It creates: (a) dailyMessageJob every day at 00:00 (Cairo),
- *    (b) pollJob every 10 minutes. Re-run it after any edit.
- * 5) On the phones: install Cinderella v2.0 APK and ALLOW notifications
+ * 4) On the phones: install Cinderella v2.0 APK and ALLOW notifications
  *    when asked (Android 13+). Both phones register their tokens in
  *    Firestore collection push_tokens with a `who` field ('ahmed' /
  *    'alaa') — the sender notifies ONLY the other person.
- * 6) Test: run testSend('alaa') and testSend('ahmed') from the editor;
+ * 5) Test: run testSend('alaa') and testSend('ahmed') from the editor;
  *    each phone should get one test notification.
  *
  * ============ HOW IT WORKS ============
@@ -196,48 +194,18 @@ var THEME_NAMES = {
   'silver': 'فضي أنيق', 'mocha': 'موكا'
 };
 
-/* ---------------- service-account auth (OAuth2 JWT) ---------------- */
+/* ---------------- auth (the script's own OAuth token) ---------------- */
 
+// No service account, no key file: the script authenticates with its
+// OWN OAuth token (ScriptApp.getOAuthToken()). The manifest
+// (appsscript.json) declares the only two scopes the script needs —
+// Firebase Messaging (FCM HTTP v1) and Datastore (Firestore REST) —
+// so this token is valid for both APIs. Google asks Ahmed to approve
+// those scopes once when setupTriggers() is first run; the triggers
+// then run with the same authorization. A fresh token is fetched per
+// call (the Apps Script runtime caches it internally).
 function getAccessToken_() {
-  var cache = CacheService.getScriptCache();
-  var cached = cache.get('fcm_access_token');
-  if (cached) return cached;
-  var props = PropertiesService.getScriptProperties();
-  var email = props.getProperty('SA_CLIENT_EMAIL');
-  var key = props.getProperty('SA_PRIVATE_KEY');
-  if (!email || !key) {
-    throw new Error('Missing script properties SA_CLIENT_EMAIL / SA_PRIVATE_KEY');
-  }
-  key = key.replace(/\\n/g, '\n');
-  var now = Math.floor(Date.now() / 1000);
-  var header = { alg: 'RS256', typ: 'JWT' };
-  var claim = {
-    iss: email,
-    scope: 'https://www.googleapis.com/auth/cloud-platform',
-    aud: 'https://oauth2.googleapis.com/token',
-    exp: now + 3600,
-    iat: now
-  };
-  var enc = function (o) {
-    return Utilities.base64EncodeWebSafe(
-      Utilities.newBlob(JSON.stringify(o)).getBytes());
-  };
-  var unsigned = enc(header) + '.' + enc(claim);
-  var sig = Utilities.computeRsaSha256Signature(unsigned, key);
-  var jwt = unsigned + '.' + Utilities.base64EncodeWebSafe(sig);
-  var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
-    method: 'post',
-    contentType: 'application/x-www-form-urlencoded',
-    payload: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer'
-      + '&assertion=' + encodeURIComponent(jwt),
-    muteHttpExceptions: true
-  });
-  var body = JSON.parse(res.getContentText());
-  if (!body.access_token) {
-    throw new Error('OAuth token exchange failed: ' + res.getContentText());
-  }
-  cache.put('fcm_access_token', body.access_token, 3000); // ~50 min
-  return body.access_token;
+  return ScriptApp.getOAuthToken();
 }
 
 /* ---------------- Firestore REST helpers ---------------- */
@@ -515,8 +483,8 @@ function setupTriggers() {
     var fn = t.getHandlerFunction();
     if (fn === 'dailyMessageJob' || fn === 'pollJob') ScriptApp.deleteTrigger(t);
   });
-  // Script timezone must be Africa/Cairo (Project Settings) so 00:00
-  // means midnight in Cairo.
+  // Script timezone is Africa/Cairo (set in appsscript.json; also
+  // check Project Settings) so 00:00 means midnight in Cairo.
   ScriptApp.newTrigger('dailyMessageJob').timeBased().everyDays(1).atHour(0).create();
   ScriptApp.newTrigger('pollJob').timeBased().everyMinutes(10).create();
   Logger.log('Triggers created: dailyMessageJob at 00:00, pollJob every 10 min');

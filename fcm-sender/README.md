@@ -6,9 +6,15 @@ Mahra's project is separate and is NOT touched by this script.
 
 ## Files
 - `Code.gs` — the whole sender (paste into a new Apps Script project).
-  532 lines, syntax-checked. The 100 daily messages are embedded
+  500 lines, syntax-checked. The 100 daily messages are embedded
   verbatim from the app's `src/messages.js` (generator: `/tmp/gen_sender.py`;
   re-run it and re-paste if a message text is ever edited in the app).
+- `appsscript.json` — the project manifest: timezone **Africa/Cairo**
+  and the only two OAuth scopes the script needs (Firebase Messaging +
+  Datastore). Paste it as the manifest file in the Apps Script project.
+- No service account, no key file: the script authenticates with its
+  own OAuth token (`ScriptApp.getOAuthToken()`), authorized once by
+  Ahmed when `setupTriggers()` is first run.
 
 ## What it sends (bidirectional — each notification goes to the OTHER person)
 | Trigger | Event | To | Opens |
@@ -32,11 +38,12 @@ Mahra's project is separate and is NOT touched by this script.
   them off with script property `notify_visits = "off"`.
 
 ## Setup (needs Ahmed — full steps are in the Code.gs header)
-1. Service account in project processing-hub-93f97 with roles
-   "Firebase Cloud Messaging Admin" + "Cloud Datastore User"; JSON key.
-2. Apps Script project: paste Code.gs; timezone **Africa/Cairo**;
-   script properties `SA_CLIENT_EMAIL`, `SA_PRIVATE_KEY`
-   (optional `notify_visits`).
+1. Apps Script project: paste `Code.gs` and `appsscript.json` (as the
+   project manifest); timezone **Africa/Cairo** (set in the manifest).
+   No script properties are needed for auth (optional `notify_visits`).
+2. Run `setupTriggers()` once in the editor — Google will ask Ahmed to
+   approve the script's access (scopes: Firebase Messaging + Datastore);
+   approve it. This creates the daily 00:00 + every-10-min triggers.
 3. Firestore rule for `push_tokens` (publish in Firebase console):
    ```
    match /push_tokens/{token} {
@@ -46,6 +53,5 @@ Mahra's project is separate and is NOT touched by this script.
      allow delete: if false;
    }
    ```
-4. Run `setupTriggers()` once in the editor (daily 00:00 + every 10 min).
-5. Install Cinderella v2.0 on both phones and ALLOW notifications.
-6. Test: run `testSend('alaa')` / `testSend('ahmed')` from the editor.
+4. Install Cinderella v2.0 on both phones and ALLOW notifications.
+5. Test: run `testSend('alaa')` / `testSend('ahmed')` from the editor.
