@@ -9,6 +9,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { markContentUpdated } from './updates.js';
 import { randomCaption, captionForIndex } from './captions.js';
+import { initThemes } from './themes.js';
 
 // ---------- helpers ----------
 // NOTE: this is the visitor app. It contains NO admin login UI and no admin
@@ -48,7 +49,7 @@ onAuthStateChanged(auth, (user) => {
 const navButtons = [...document.querySelectorAll('.bottom-nav button')];
 // The section currently on screen; 'messages' is the default view on load.
 let currentSection = 'messages';
-const SECTION_VIEWS = ['messages', 'poems', 'photos'];
+const SECTION_VIEWS = ['messages', 'poems', 'photos', 'themes'];
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const el = $('view-' + name);
@@ -663,6 +664,7 @@ listenPhotos();
 // (see dismissWelcome() above), and the default 'messages' section visit
 // is logged when the overlay is dismissed.
 listenUpdates();
+initThemes(); // Themes section: cached theme paints instantly, Firestore syncs live
 
 // ---------- ambient falling hearts (behind all content, never covers text) ----------
 // Small pink hearts fall slowly with a slight side-to-side drift, looping forever.
