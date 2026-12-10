@@ -1,0 +1,532 @@
+/**
+ * Cinderella — FCM push sender (Google Apps Script).
+ *
+ * Sends real push notifications to the Cinderella Android app (v2.0+)
+ * via Firebase Cloud Messaging HTTP v1. The app itself is a WebView
+ * wrapper; only the native v2.0 APK can receive these.
+ *
+ * Firebase project: processing-hub-93f97 (ONLY this project — Mahra's
+ * project is separate and is NOT touched by this script).
+ *
+ * ============ SETUP (needs Ahmed, one time) ============
+ * 1) Service account (Google Cloud Console):
+ *    - Open https://console.cloud.google.com/iam-admin/serviceaccounts?project=processing-hub-93f97
+ *    - Create a service account, e.g. "cinderella-fcm-sender".
+ *    - Grant it TWO roles: "Firebase Cloud Messaging Admin"
+ *      (roles/firebasecloudmessaging.admin) and "Cloud Datastore User"
+ *      (roles/datastore.user). (No Editor/Owner — least privilege.)
+ *    - Create a JSON key for it and download the file. KEEP IT PRIVATE:
+ *      never commit it, never paste it in chat, never put it in the repo.
+ * 2) Apps Script project:
+ *    - Go to https://script.google.com > New project, paste this whole
+ *      file as Code.gs.
+ *    - Project Settings > Time zone: (GMT+02:00) Africa/Cairo — the
+ *      midnight trigger must fire at 00:00 Cairo time.
+ *    - Project Settings > Script properties, add:
+ *        SA_CLIENT_EMAIL = the service account email (…@processing-hub-93f97.iam.gserviceaccount.com)
+ *        SA_PRIVATE_KEY  = the private_key from the JSON (keep the
+ *                          -----BEGIN PRIVATE KEY----- lines; paste it
+ *                          with \n as a literal backslash-n)
+ *      Optional: notify_visits = "off" to stop "Alaa opened the app"
+ *      notifications (they fire once per app open and can be frequent).
+ * 3) Firestore rule for push_tokens — publish this in the Firebase
+ *    console (Firestore > Rules) for project processing-hub-93f97:
+ *        match /push_tokens/{token} {
+ *          allow read: if request.auth != null
+ *            && request.auth.token.email == 'ahmedmohamedabdullah132006@gmail.com';
+ *          allow create, update: if true;
+ *          allow delete: if false;
+ *        }
+ *    (Public create/update: the app writes its token from the WebView
+ *    with no login. Tokens are never publicly readable — only the admin.)
+ * 4) Triggers: in the Apps Script editor, run setupTriggers() ONCE.
+ *    It creates: (a) dailyMessageJob every day at 00:00 (Cairo),
+ *    (b) pollJob every 10 minutes. Re-run it after any edit.
+ * 5) On the phones: install Cinderella v2.0 APK and ALLOW notifications
+ *    when asked (Android 13+). Both phones register their tokens in
+ *    Firestore collection push_tokens with a `who` field ('ahmed' /
+ *    'alaa') — the sender notifies ONLY the other person.
+ * 6) Test: run testSend('alaa') and testSend('ahmed') from the editor;
+ *    each phone should get one test notification.
+ *
+ * ============ HOW IT WORKS ============
+ * - dailyMessageJob (00:00 Cairo): computes today's message exactly like
+ *   the app (Day 1 = 2026-12-08, 100 messages, wrapping). A Firestore
+ *   daily_messages/day-N override (written from the admin page) takes
+ *   precedence. Sent ONLY to Alaa's tokens (the daily message is hers).
+ * - pollJob (every 10 min): watches Firestore via REST and notifies the
+ *   OTHER person:
+ *     meta/updates   -> new/edited writing (poem), new photo, today's
+ *                       message edited. Routing: poem/message are always
+ *                       Ahmed's (admin-only) -> Alaa. Photo: the newest
+ *                       photo doc's `by` field decides the direction.
+ *     message_reads  -> a read recorded (who 'ahmed' -> Alaa, 'alaa' ->
+ *                       Ahmed). Includes the day number.
+ *     theme/current  -> theme changed (updatedBy 'ahmed'/'alaa') ->
+ *                       the other person, with the theme's Arabic name.
+ *     visits         -> Alaa opened the app (who 'alaa') -> Ahmed.
+ *                       One notification per app open — can be switched
+ *                       off with script property notify_visits = "off".
+ * - Dedup: the last processed timestamp/id per source is kept in Script
+ *   Properties (last_meta_ms, last_read_ms/id, last_theme_ms,
+ *   last_visit_ms/id, last_daily_day), so no event ever notifies twice.
+ * - Messages are DATA-only: {title, body, view, kind}. The app shows
+ *   the system notification itself and opens the right tab on tap.
+ * - Dead tokens (FCM says UNREGISTERED) are deleted from push_tokens.
+ */
+
+var PROJECT_ID = 'processing-hub-93f97';
+var FIRESTORE_BASE = 'https://firestore.googleapis.com/v1/projects/'
+    + PROJECT_ID + '/databases/(default)/documents';
+var FCM_SEND_URL = 'https://fcm.googleapis.com/v1/projects/'
+    + PROJECT_ID + '/messages:send';
+var START_DATE_ISO = '2026-12-08'; // Day 1, same as the app
+
+// The 100 bundled daily messages, copied verbatim from the app's
+// src/messages.js (re-run the generator to refresh after an edit).
+var DAILY_MESSAGES = [
+  "ربنا يوفقك النهاردة، ويفتح لك أبواب الخير من حيث لا تحتسبين. أنتِ قدها، وكل تعبك مش هيضيع.",
+  "صباح الخير يا آلاء. ربنا يكتب لك يوم هادي وجميل، ويرزقك راحة بال وطمأنينة من أول اليوم لآخره.",
+  "ربنا يديكِ النجاح في كل خطوة. كمّلي، حتى الخطوات الصغيرة بتقرّبك من حلمك.",
+  "اللهم اجعل يومك سهلًا وميسّرًا، وبارك لك في وقتك وجهدك. تعبك النهاردة هو نجاح بكرة.",
+  "أنتِ أقوى مما تتخيلي. كل يوم صعب بيعدّي بيعلّمك حاجة، وبيخلّيكِ أقرب للي نفسك فيه.",
+  "ربنا يرزقك فرحة من غير ما تتوقعيها. خلي قلبك مطمّن، ربنا شايف تعبك ومش ناسيه.",
+  "اليوم يوم جديد وفرصة جديدة. ابدئي بهدوء، وخديها خطوة خطوة، وربنا معاكِ.",
+  "اللهم ارزق آلاء سكينة في قلبها، ونور في طريقها، وتوفيق في كل حاجة بتعملها.",
+  "متستعجليش النتيجة، المهم إنك ماشية في الطريق الصح. ربنا يبارك في سعيك ويكملك على خير.",
+  "ربنا يسهّل عليكِ كل صعب، ويقرّب لك كل بعيد، ويجعل تعبك كله بفايدة.",
+  "كل يوم بتتعبّي فيه هو يوم بيبني فيكِ حاجة حلوة. استمري، أنتِ على الطريق الصح.",
+  "اللهم اجعل هذا اليوم خيرًا لها، واكتب لها فيه التوفيق والرضا وراحة البال.",
+  "فكّري في كل حاجة حلوة حصلت لك، وقدّ إيه أنتِ قوية. ربنا معاكِ في اللي جاي كمان.",
+  "ربنا يديكِ صحة وعافية، ويبعد عنك التعب والهم، ويملأ يومك بركة وسكينة.",
+  "لو اليوم بدأ صعب، متخافيش. ربنا بيفتح بعد الضيق فرج، وبعد التعب راحة.",
+  "أنتِ تستاهلي كل خير. ربنا يرزقك على قد تعبك ونيّتك الحلوة.",
+  "اللهم وفّق آلاء في شغلها ودراستها وحياتها، واجعل كل خطوة ليها خير وبركة.",
+  "كل صباح هو بداية جديدة من ربنا. خدي نفس عميق، وابدئي يومك بابتسامة وهدوء.",
+  "ربنا يرزقك ناس طيبة حواليكِ، وكلام حلو يطبطب على قلبك في وقت التعب.",
+  "متحمّليش نفسك فوق طاقتها. اعملي اللي تقدري عليه، وسيبي الباقي على ربنا.",
+  "اللهم اجعل لآلاء من كل هم فرجًا، ومن كل ضيق مخرجًا، ومن كل حلم حقيقة.",
+  "نجاحك مش محتاج تكوني مثالية، محتاج بس تكمّلي. وأنتِ بتكمّلي كل يوم، برافو عليكِ.",
+  "ربنا يبارك فيكِ وفي أهلك وفي كل اللي بتحبيهم، ويحفظكم من كل شر.",
+  "لو الدنيا ضغطت عليكِ النهاردة، افتكري إن الضغط ده مؤقت، وقوتك دايمة.",
+  "اللهم ارزقها رزقًا واسعًا حلالًا طيبًا، وبارك لها فيه وفي وقتها.",
+  "كل تعب بتتعبيه النهاردة ربنا هيعوّضك عنه أضعاف. اصبري وكمّلي.",
+  "أنتِ مش لوحدك. ربنا معاكِ، وكل اللي بيحبوكِ معاكِ، ولو بالدعاء.",
+  "ربنا يكتب لكِ يوم مليان حاجات حلوة صغيرة: كلمة طيبة، خبر حلو، لحظة هدوء.",
+  "اللهم اجعل قلب آلاء مطمئنًا بذكرك، وراضيًا بقضائك، وشاكرًا لنعمك.",
+  "الطريق الطويل بيبدأ بخطوة. خطوتك النهاردة مهمة، فخديها بثقة.",
+  "ربنا يوفقك في اللي بتذاكريه أو بتشتغلي عليه، ويجعل تعبك في ميزان حسناتك.",
+  "متقارنيش نفسك بحد. كل واحد ليه طريقه ووقته. طريقك حلو، ووقتك جاي.",
+  "اللهم احفظ آلاء بحفظك، واكلأها برعايتك، وابعد عنها كل سوء.",
+  "لو حسّيتي بالتعب، ارتاحي شوية. الراحة مش كسل، الراحة جزء من الطريق.",
+  "ربنا يرزقك فرحة تنسيكِ كل التعب، وضحكة من القلب في وقت ما تتوقعيهاش.",
+  "أنتِ عملتِ حاجات كتير حلوة قبل كده، وهتعملي أكتر. صدّقي في نفسك.",
+  "اللهم اجعل يوم آلاء مليئًا بالبركة، ويسّر لها أمورها كلها.",
+  "كل يوم جديد ربنا بيبعت لك فرصة جديدة. دوري عليها، هتلاقيها في التفاصيل الصغيرة.",
+  "ربنا يقوّيكِ على كل حاجة صعبة، ويجعل الصعب سهل عليكِ.",
+  "متخليش يوم وحش يخلّيكِ تنسي إن في أيام حلوة كتير جاية. ربنا كبير.",
+  "اللهم ارزق آلاء علمًا نافعًا، وعملًا صالحًا، وقلبًا مطمئنًا.",
+  "كل خطوة بتاخديها لقدّام، حتى لو بطيئة، فهي تقدّم. كمّلي ومتوقفيش.",
+  "ربنا يديكِ من الخير أكتر مما تتمني، ويحقق لك اللي في بالك.",
+  "لو الدنيا بايظة معاكِ النهاردة، افتكري إن بكرة يوم جديد، وربنا بيبدّل الحال.",
+  "اللهم اجعل لآلاء نورًا في قلبها، ونورًا في دربها، ونورًا في وجهها.",
+  "تعبك مش ضعف، تعبك دليل إنك بتحاولي. والمحاولة نفسها نجاح.",
+  "ربنا يبارك في صحتك وعمرك، ويديكِ طاقة تكمّلي يومك بهدوء.",
+  "كل حاجة بتحصل ليها حكمة. ربنا شايف الصورة كاملة، فاطمّني.",
+  "اللهم وفّق آلاء لما تحب وترضى، واصرف عنها كل ما يؤذيها.",
+  "أنتِ جميلة بأخلاقك ونيّتك وطيبة قلبك. ربنا يحفظك ويبارك فيكِ.",
+  "لو محتاجة كلمة حلوة النهاردة، فهي دي: أنتِ قدها، وربنا معاكِ، وهتعدّي.",
+  "ربنا يرزقك السكينة وسط الزحمة، والهدوء وسط الدوشة، والراحة بعد التعب.",
+  "كل يوم بتصحّي فيه بصحة وعافية فهو نعمة كبيرة. الحمد لله على يوم جديد.",
+  "اللهم اجعل آلاء من الصابرين الشاكرين، واكتب لها أجر الصابرين.",
+  "مش لازم تخلّصي كل حاجة النهاردة. خلّصي اللي تقدري عليه، والباقي بكرة.",
+  "ربنا يفتح لك أبواب رزق وخير وفرح، ويبعد عنك كل هم وحزن.",
+  "أنتِ أقوى من كل اللي عدّى عليكِ، وهتكوني أقوى من اللي جاي. ثقي في نفسك.",
+  "ربنا يحفظ أهلك ويبارك فيهم، ويجعلهم سند ليكِ في كل وقت.",
+  "لو حسيتي إنك تايهة، ارجعي لربنا بالدعاء. الدعاء بيهدّي القلب وينوّر الطريق.",
+  "اللهم اجعل هذا اليوم بداية خير لآلاء، ونهاية لكل هم.",
+  "كل حلم بدأ بفكرة صغيرة. فكرتك وحلمك يستاهلوا إنك تكمّلي عشانهم.",
+  "ربنا يديكِ على قد نيتك الطيبة، ونيّتك الطيبة تستاهل كل خير.",
+  "متخافيش من بكرة. بكرة في إيد ربنا، وربنا رحيم وكريم.",
+  "اللهم ارزق آلاء راحة بال لا تنتهي، وفرحة لا تنقطع، وخير لا يُعد.",
+  "أنتِ تستاهلي يوم حلو. ربنا يجعل يومك حلو من أوله لآخره.",
+  "لو التعب زاد عليكِ، افتكري إن ربنا لا يكلّف نفسًا إلا وسعها. أنتِ قدّها.",
+  "ربنا يوفقك في امتحاناتك وشغلك، ويجعل تعب السهر كله بفايدة.",
+  "كل مرة بتقعي فيها وبتقومي، بتقومي أقوى. القومة نفسها بطولة.",
+  "اللهم اجعل آلاء قرة عين لأهلها، واجعل أهلها قرة عين لها.",
+  "خدي يومك بهدوء: شوية شغل، شوية راحة، شوية دعاء. التوازن سر الراحة.",
+  "ربنا يرزقك من حيث لا تحتسبين، ويجعل لكِ في كل خطوة توفيقًا.",
+  "أنتِ مش محتاجة تكوني كاملة، أنتِ محتاجة بس تكوني أنتِ. وده كفاية.",
+  "اللهم اجعل لآلاء في كل يوم فرحة جديدة، وفي كل خطوة بركة جديدة.",
+  "لو الناس ضغطت عليكِ، افتكري إن رأي ربنا فيكِ أهم من رأي الناس كلها.",
+  "ربنا يبارك في وقتك، ويجعل يومك منتجًا وهاديًا في نفس الوقت.",
+  "كل صعوبة بتعدّي عليها بتسيب فيكِ قوة جديدة. أنتِ بتكبري كل يوم.",
+  "اللهم احفظ آلاء من كل عين وحسد وشر، وبارك لها في حياتها.",
+  "ابدئي يومك بدعاء: يا رب وفّقني ويسّر لي أمري. وباقي اليوم على ربنا.",
+  "ربنا يرزقك صحبة طيبة تفرّح قلبك، وتشجّعك في وقت التعب.",
+  "أنتِ عملتِ مجهود كبير، حتى لو محدش شايفه. ربنا شايفه، وهيكافئك عليه.",
+  "اللهم اجعل آلاء من أهل الخير والبركة، واكتب لها التوفيق في كل طريق تسلكه.",
+  "لو اليوم كان تقيل، نامي وارتاحي. بكرة يوم جديد ونفس جديد من ربنا.",
+  "ربنا يديكِ حكمة في قراراتك، وصبر في انتظارك، ورضا في قلبك.",
+  "كل تفصيلة حلوة في يومك هي رسالة من ربنا إنك محبوبة ومحفوظة.",
+  "اللهم ارزق آلاء سعادة الدنيا والآخرة، واجعل قلبها عامرًا بالإيمان.",
+  "متستسلميش في نص الطريق. اللي وصل للنص يقدر يكمّل للآخر.",
+  "ربنا يوفقك ويعينك على كل مسؤولياتك، ويخفّف عنك الحمل.",
+  "أنتِ قدوة للي حواليكِ بأخلاقك واجتهادك. كمّلي، أنتِ ماشية صح.",
+  "اللهم اجعل يوم آلاء أجمل مما تتوقع، وأسعد مما تتمنى.",
+  "لو حسيتي بالوحدة، افتكري إن ربنا أقرب إليكِ من أي حد، وبيسمع دعاكِ.",
+  "ربنا يرزقك النجاح اللي يفرّح قلبك وقلب أهلك، ويكون بداية خير أكبر.",
+  "كل يوم جديد هو صفحة جديدة من ربنا. اكتبي فيها حاجة حلوة تفرّحك.",
+  "اللهم اجعل آلاء ممن تحبهم وترضى عنهم، وبارك لها في عمرها وعملها.",
+  "تعب النهاردة هيبقى ذكرى حلوة بكرة، لما تشوفي نتيجة تعبك قدامك.",
+  "ربنا يقوّي قلبك، ويثبّت خطواتك، ويجعل لكِ من كل طريق خيرًا.",
+  "لو الدنيا ضيّقت عليكِ، افتكري إن فرج ربنا قريب، وإن بعد العسر يسرًا.",
+  "اللهم ارزقها طمأنينة القلب، وراحة النفس، وسلامة الصدر.",
+  "أنتِ تستاهلي إنك تفرحي بنفسك وبإنجازاتك، حتى الصغيرة منها.",
+  "كل دعوة بتدعيها ربنا سامعها. كمّلي دعاء، فالدعاء بيغيّر القدر.",
+  "اللهم اجعل لآلاء يومًا مليئًا بالأمل، وقلبًا مليئًا بالرضا، وطريقًا مليئًا بالنور."
+];
+
+// Theme ids -> Arabic names (same as the app's src/themes.js).
+var THEME_NAMES = {
+  'cinderella': 'سندريلا الوردي', 'night-blue': 'ليلة هادية',
+  'royal-gold': 'ذهبي ملكي', 'sky': 'سماء صافية',
+  'violet': 'بنفسجي حالم', 'mint': 'نعناعي هادي',
+  'peach': 'خوخي دافي', 'crimson': 'وردة حمرا',
+  'silver': 'فضي أنيق', 'mocha': 'موكا'
+};
+
+/* ---------------- service-account auth (OAuth2 JWT) ---------------- */
+
+function getAccessToken_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('fcm_access_token');
+  if (cached) return cached;
+  var props = PropertiesService.getScriptProperties();
+  var email = props.getProperty('SA_CLIENT_EMAIL');
+  var key = props.getProperty('SA_PRIVATE_KEY');
+  if (!email || !key) {
+    throw new Error('Missing script properties SA_CLIENT_EMAIL / SA_PRIVATE_KEY');
+  }
+  key = key.replace(/\\n/g, '\n');
+  var now = Math.floor(Date.now() / 1000);
+  var header = { alg: 'RS256', typ: 'JWT' };
+  var claim = {
+    iss: email,
+    scope: 'https://www.googleapis.com/auth/cloud-platform',
+    aud: 'https://oauth2.googleapis.com/token',
+    exp: now + 3600,
+    iat: now
+  };
+  var enc = function (o) {
+    return Utilities.base64EncodeWebSafe(
+      Utilities.newBlob(JSON.stringify(o)).getBytes());
+  };
+  var unsigned = enc(header) + '.' + enc(claim);
+  var sig = Utilities.computeRsaSha256Signature(unsigned, key);
+  var jwt = unsigned + '.' + Utilities.base64EncodeWebSafe(sig);
+  var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+    method: 'post',
+    contentType: 'application/x-www-form-urlencoded',
+    payload: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer'
+      + '&assertion=' + encodeURIComponent(jwt),
+    muteHttpExceptions: true
+  });
+  var body = JSON.parse(res.getContentText());
+  if (!body.access_token) {
+    throw new Error('OAuth token exchange failed: ' + res.getContentText());
+  }
+  cache.put('fcm_access_token', body.access_token, 3000); // ~50 min
+  return body.access_token;
+}
+
+/* ---------------- Firestore REST helpers ---------------- */
+
+function fsFetch_(url, method, payload) {
+  var opts = {
+    method: method || 'get',
+    headers: { Authorization: 'Bearer ' + getAccessToken_() },
+    muteHttpExceptions: true
+  };
+  if (payload) {
+    opts.contentType = 'application/json';
+    opts.payload = JSON.stringify(payload);
+  }
+  var res = UrlFetchApp.fetch(url, opts);
+  var code = res.getResponseCode();
+  var text = res.getContentText();
+  if (code >= 200 && code < 300) return text ? JSON.parse(text) : null;
+  if (code === 404) return null;
+  throw new Error('Firestore ' + method + ' ' + url + ' -> ' + code + ': ' + text);
+}
+
+function fsGetDoc_(path) {
+  return fsFetch_(FIRESTORE_BASE + '/' + path, 'get');
+}
+
+function fsDeleteDoc_(path) {
+  try { fsFetch_(FIRESTORE_BASE + '/' + path, 'delete'); } catch (e) { /* ignore */ }
+}
+
+/** Newest docs of a collection, ordered by `at` descending. */
+function fsNewest_(collectionId, limit) {
+  var res = fsFetch_(FIRESTORE_BASE + ':runQuery', 'post', {
+    structuredQuery: {
+      from: [{ collectionId: collectionId }],
+      orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }],
+      limit: limit || 5
+    }
+  });
+  var out = [];
+  (res || []).forEach(function (row) {
+    if (row.document) out.push(row.document);
+  });
+  return out;
+}
+
+function fStr_(fields, name) {
+  return fields && fields[name] && fields[name].stringValue
+    ? fields[name].stringValue : '';
+}
+function fInt_(fields, name) {
+  return fields && fields[name] && fields[name].integerValue
+    ? parseInt(fields[name].integerValue, 10) : 0;
+}
+function fTsMs_(fields, name) {
+  if (!fields || !fields[name] || !fields[name].timestampValue) return 0;
+  var ms = new Date(fields[name].timestampValue).getTime();
+  return isNaN(ms) ? 0 : ms;
+}
+function docId_(doc) {
+  var parts = (doc.name || '').split('/');
+  return parts[parts.length - 1];
+}
+
+/* ---------------- tokens + FCM send ---------------- */
+
+/** All tokens whose `who` matches (doc id IS the token). */
+function tokensFor_(who) {
+  var res = fsFetch_(FIRESTORE_BASE + '/push_tokens?pageSize=100', 'get');
+  var out = [];
+  (res && res.documents || []).forEach(function (d) {
+    var f = d.fields || {};
+    if (fStr_(f, 'who') === who) {
+      var t = fStr_(f, 'token') || docId_(d);
+      if (t) out.push(t);
+    }
+  });
+  return out;
+}
+
+function sendFcm_(token, data) {
+  var res = UrlFetchApp.fetch(FCM_SEND_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + getAccessToken_() },
+    payload: JSON.stringify({ message: { token: token, data: data } }),
+    muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  if (code >= 200 && code < 300) return true;
+  var text = res.getContentText();
+  Logger.log('FCM send failed for token ' + token.slice(0, 12) + '…: ' + code + ' ' + text);
+  if (text.indexOf('UNREGISTERED') !== -1 || text.indexOf('NOT_FOUND') !== -1) {
+    fsDeleteDoc_('push_tokens/' + encodeURIComponent(token)); // dead token
+  }
+  return false;
+}
+
+/** Notify every token of `who` ('ahmed' or 'alaa'). */
+function notify_(who, data) {
+  var tokens = tokensFor_(who);
+  if (!tokens.length) {
+    Logger.log('notify ' + who + ': no tokens registered');
+    return 0;
+  }
+  var sent = 0;
+  tokens.forEach(function (t) { if (sendFcm_(t, data)) sent++; });
+  Logger.log('notify ' + who + ' [' + data.kind + ']: ' + sent + '/' + tokens.length + ' sent');
+  return sent;
+}
+
+/* ---------------- daily message (00:00 Cairo) ---------------- */
+
+/** Today's date in Cairo + day number, exactly like the app. */
+function todayInfo_() {
+  var cairo = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd');
+  var parts = cairo.split('-');
+  var todayMs = Date.UTC(+parts[0], +parts[1] - 1, +parts[2]);
+  var startMs = Date.UTC(2026, 11, 8); // 2026-12-08
+  var diff = Math.floor((todayMs - startMs) / 86400000);
+  var idx = ((diff % DAILY_MESSAGES.length) + DAILY_MESSAGES.length) % DAILY_MESSAGES.length;
+  return { dateStr: cairo, dayNumber: idx + 1, text: DAILY_MESSAGES[idx] };
+}
+
+function dailyMessageJob() {
+  var info = todayInfo_();
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('last_daily_day') === info.dateStr) {
+    Logger.log('daily: already sent for ' + info.dateStr);
+    return;
+  }
+  // A Firestore override for today (written from the admin page) wins.
+  var text = info.text;
+  try {
+    var over = fsGetDoc_('daily_messages/day-' + info.dayNumber);
+    if (over && over.fields && fStr_(over.fields, 'text')) {
+      text = fStr_(over.fields, 'text');
+    }
+  } catch (e) { Logger.log('daily override read failed: ' + e); }
+  notify_('alaa', {
+    title: 'رسالة اليوم 💌',
+    body: text,
+    view: 'messages',
+    kind: 'daily'
+  });
+  props.setProperty('last_daily_day', info.dateStr);
+  Logger.log('daily: sent day ' + info.dayNumber + ' (' + info.dateStr + ')');
+}
+
+/* ---------------- polling (every 10 minutes) ---------------- */
+
+function pollJob() {
+  pollMeta_();
+  pollReads_();
+  pollTheme_();
+  pollVisits_();
+}
+
+/** meta/updates — new/edited writing, new photo, today's message edited. */
+function pollMeta_() {
+  var props = PropertiesService.getScriptProperties();
+  var lastMs = parseInt(props.getProperty('last_meta_ms') || '0', 10) || 0;
+  var doc;
+  try { doc = fsGetDoc_('meta/updates'); } catch (e) { Logger.log('meta read failed: ' + e); return; }
+  if (!doc || !doc.fields) return;
+  var ms = fTsMs_(doc.fields, 'updatedAt');
+  if (!ms || ms <= lastMs) return;
+  var kind = fStr_(doc.fields, 'kind') || 'message';
+  var label = fStr_(doc.fields, 'label') || 'فيه حاجة جديدة';
+  var view = kind === 'poem' ? 'poems' : kind === 'photo' ? 'photos' : 'messages';
+  if (kind === 'poem' || kind === 'message') {
+    // Writings and message edits are admin-only: always Ahmed -> Alaa.
+    notify_('alaa', {
+      title: kind === 'poem' ? 'كتابة جديدة من أحمد 🪶' : 'رسالة اليوم اتحدثت 💌',
+      body: label, view: view, kind: 'content'
+    });
+  } else if (kind === 'photo') {
+    // Photos can be added by either side: the newest photo's `by`
+    // decides the direction.
+    var by = 'ahmed';
+    try {
+      var photos = fsNewest_('photos', 1);
+      if (photos.length) by = fStr_(photos[0].fields, 'by') || 'ahmed';
+    } catch (e) { Logger.log('photo direction read failed: ' + e); }
+    notify_(by === 'alaa' ? 'ahmed' : 'alaa', {
+      title: 'صورة جديدة 🖼️', body: label, view: 'photos', kind: 'content'
+    });
+  } else {
+    notify_('alaa', { title: 'تحديث جديد ✨', body: label, view: view, kind: 'content' });
+  }
+  props.setProperty('last_meta_ms', String(ms));
+}
+
+/** message_reads — a read recorded by one side notifies the other. */
+function pollReads_() {
+  var props = PropertiesService.getScriptProperties();
+  var lastMs = parseInt(props.getProperty('last_read_ms') || '0', 10) || 0;
+  var docs;
+  try { docs = fsNewest_('message_reads', 5); } catch (e) { Logger.log('reads read failed: ' + e); return; }
+  var newestMs = lastMs;
+  docs.slice().reverse().forEach(function (d) { // oldest first
+    var ms = fTsMs_(d.fields, 'at');
+    if (!ms || ms <= lastMs) return;
+    var who = fStr_(d.fields, 'who');
+    var day = fInt_(d.fields, 'day');
+    if (who === 'alaa') {
+      notify_('ahmed', {
+        title: 'آلاء قرأت رسالة اليوم ✓',
+        body: day ? 'اليوم ' + day : 'رسالة اليوم',
+        view: 'messages', kind: 'read'
+      });
+    } else if (who === 'ahmed') {
+      notify_('alaa', {
+        title: 'أحمد سجّل قراءته ✓',
+        body: day ? 'اليوم ' + day : 'رسالة اليوم',
+        view: 'messages', kind: 'read'
+      });
+    }
+    if (ms > newestMs) newestMs = ms;
+  });
+  if (newestMs > lastMs) props.setProperty('last_read_ms', String(newestMs));
+}
+
+/** theme/current — a theme change notifies the other side. */
+function pollTheme_() {
+  var props = PropertiesService.getScriptProperties();
+  var lastMs = parseInt(props.getProperty('last_theme_ms') || '0', 10) || 0;
+  var doc;
+  try { doc = fsGetDoc_('theme/current'); } catch (e) { Logger.log('theme read failed: ' + e); return; }
+  if (!doc || !doc.fields) return;
+  var ms = fTsMs_(doc.fields, 'updatedAt');
+  if (!ms || ms <= lastMs) return;
+  var by = fStr_(doc.fields, 'updatedBy');
+  var themeId = fStr_(doc.fields, 'themeId');
+  if (by === 'ahmed' || by === 'alaa') {
+    var name = THEME_NAMES[themeId] || 'ثيم جديد';
+    notify_(by === 'ahmed' ? 'alaa' : 'ahmed', {
+      title: 'الثيم اتغيّر 🎨',
+      body: (by === 'ahmed' ? 'أحمد غيّر الثيم — «' : 'آلاء غيّرت الثيم — «') + name + '»',
+      view: 'themes', kind: 'theme'
+    });
+  }
+  props.setProperty('last_theme_ms', String(ms));
+}
+
+/** visits — Alaa opening the app notifies Ahmed (once per open). */
+function pollVisits_() {
+  var props = PropertiesService.getScriptProperties();
+  if ((props.getProperty('notify_visits') || 'on') === 'off') return;
+  var lastMs = parseInt(props.getProperty('last_visit_ms') || '0', 10) || 0;
+  var docs;
+  try { docs = fsNewest_('visits', 5); } catch (e) { Logger.log('visits read failed: ' + e); return; }
+  var newestMs = lastMs;
+  docs.slice().reverse().forEach(function (d) { // oldest first
+    var ms = fTsMs_(d.fields, 'at');
+    if (!ms || ms <= lastMs) return;
+    if (fStr_(d.fields, 'who') === 'alaa') {
+      notify_('ahmed', {
+        title: 'آلاء فتحت التطبيق ♡',
+        body: 'دخلت التطبيق دلوقتي',
+        view: 'messages', kind: 'visit'
+      });
+    }
+    if (ms > newestMs) newestMs = ms;
+  });
+  if (newestMs > lastMs) props.setProperty('last_visit_ms', String(newestMs));
+}
+
+/* ---------------- triggers + test ---------------- */
+
+/** Run once from the editor to (re)create both triggers. */
+function setupTriggers() {
+  var triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(function (t) {
+    var fn = t.getHandlerFunction();
+    if (fn === 'dailyMessageJob' || fn === 'pollJob') ScriptApp.deleteTrigger(t);
+  });
+  // Script timezone must be Africa/Cairo (Project Settings) so 00:00
+  // means midnight in Cairo.
+  ScriptApp.newTrigger('dailyMessageJob').timeBased().everyDays(1).atHour(0).create();
+  ScriptApp.newTrigger('pollJob').timeBased().everyMinutes(10).create();
+  Logger.log('Triggers created: dailyMessageJob at 00:00, pollJob every 10 min');
+}
+
+/** Manual test: run testSend('alaa') or testSend('ahmed') from the editor. */
+function testSend(who) {
+  notify_(who === 'ahmed' ? 'ahmed' : 'alaa', {
+    title: 'Cinderella — اختبار الإشعارات 🔔',
+    body: 'لو وصلتك دي، الإشعارات شغالة ♡',
+    view: 'messages', kind: 'content'
+  });
+}
