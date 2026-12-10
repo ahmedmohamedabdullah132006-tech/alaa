@@ -248,6 +248,10 @@ footer { text-align: center; color: var(--footer); font-size: 12px; padding: 14p
 /* what's new banner, nav dot, VIP list */
 .whats-new { margin: 10px 16px 0; display: flex; gap: 8px; align-items: center; background: linear-gradient(135deg, rgba(var(--glow-a), 0.22), rgba(var(--glow-c), 0.22)); border: 1px solid rgba(var(--accent-rgb), 0.45); border-radius: 16px; padding: 11px 14px; color: var(--rose); font-size: 14px; line-height: 1.6; cursor: pointer; }
 .whats-new .close { margin-inline-start: auto; color: var(--muted); font-size: 15px; padding: 2px 6px; }
+/* in-app update banner (old wrapper → v2.0): same calm style as .whats-new */
+.update-banner { margin: 10px 16px 0; display: flex; gap: 8px; align-items: center; background: linear-gradient(135deg, rgba(var(--glow-a), 0.22), rgba(var(--glow-c), 0.22)); border: 1px solid rgba(var(--accent-rgb), 0.45); border-radius: 16px; padding: 11px 14px; color: var(--rose); font-size: 14px; line-height: 1.6; }
+.update-banner .close { margin-inline-start: auto; color: var(--muted); font-size: 15px; padding: 2px 6px; cursor: pointer; }
+.update-btn { flex-shrink: 0; background: linear-gradient(135deg, var(--btn1), var(--btn2)); color: #fff; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 12px; text-decoration: none; }
 .nav-dot { position: absolute; top: 9px; inset-inline-start: calc(50% + 12px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 7px rgba(var(--accent-rgb), 0.9); }
 .vip-item { padding: 9px 2px; border-bottom: 1px solid var(--card-border); font-size: 14px; line-height: 1.7; }
 .vip-item:last-child { border-bottom: none; }

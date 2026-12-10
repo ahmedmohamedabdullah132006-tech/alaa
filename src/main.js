@@ -2,7 +2,7 @@ import './styles.css';
 import { db, auth, ADMIN_EMAIL } from './firebase.js';
 import { DAILY_MESSAGES, todayMessage } from './messages.js';
 import {
-  collection, doc, addDoc,
+  collection, doc, addDoc, setDoc,
   onSnapshot, serverTimestamp,
 } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -43,6 +43,9 @@ onAuthStateChanged(auth, (user) => {
     readButtonResolved = true;
     updateReadButton();
   }
+  // If this device's FCM token is already known, re-register it — the
+  // `who` field may have just changed (admin session restored or ended).
+  if (lastPushToken) registerPushToken(lastPushToken);
 });
 
 // ---------- navigation ----------
@@ -598,6 +601,79 @@ if (footerEl) {
   });
 }
 
+// ---------- push notifications (FCM) ----------
+// The native v2.0 wrapper hands its FCM token to this page through
+// window.__cinderellaFcmToken(token) (and through the CinderellaApp JS
+// bridge). The token is written to Firestore collection `push_tokens`
+// (doc id = the token) with a `who` field — 'ahmed' when this device
+// belongs to the admin (admin-device flag or a signed-in admin user),
+// 'alaa' otherwise — so the Apps Script sender can notify the OTHER
+// person only. Writes fail silently when the push_tokens rule is not
+// published yet; the token is re-sent on every app start, so a missed
+// write is healed by the next open.
+let lastPushToken = '';
+let lastPushWho = '';
+async function registerPushToken(token) {
+  if (!token || typeof token !== 'string') return;
+  const who = (isAdminDevice() || isAdminUser(auth.currentUser)) ? 'ahmed' : 'alaa';
+  if (token === lastPushToken && who === lastPushWho) return; // already stored
+  try {
+    await setDoc(doc(db, 'push_tokens', token), {
+      token, who, platform: 'android',
+      // createdAt refreshes on re-register (merge) — effectively "last
+      // seen with this token"; routing only needs token/who/updatedAt.
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    }, { merge: true });
+    lastPushToken = token;
+    lastPushWho = who;
+  } catch { /* silent — push_tokens rule may not be published yet */ }
+}
+window.__cinderellaFcmToken = (token) => { registerPushToken(token); };
+
+// Ask the native wrapper for its token (v2.0 only; v1.5 has no bridge).
+// Called at boot and again after identity resolves, because `who`
+// depends on the admin check.
+function requestPushToken() {
+  try {
+    const bridge = window.CinderellaApp;
+    if (!bridge) return;
+    const cached = typeof bridge.getToken === 'function' ? bridge.getToken() : '';
+    if (cached) registerPushToken(cached);
+    if (typeof bridge.requestToken === 'function') bridge.requestToken();
+  } catch { /* not a native wrapper */ }
+}
+
+// ---------- in-app update banner (old wrapper → v2.0) ----------
+// The old v1.5 wrapper has no FCM and no self-update. When the live site
+// runs inside it, show a one-tap banner to download the new APK.
+// Detection: a WebView UA contains "wv"; the v2.0 wrapper adds the
+// "CinderellaApp/2.0" marker (regular browsers have no "wv" at all).
+// The banner appears ONLY when the APK file actually exists on the site
+// (HEAD check) — it must never ship before the APK does. Dismissible
+// per version. NOTE: in the OLD v1.5 wrapper the tap does nothing —
+// v1.5 has no DownloadListener, so WebView drops the download silently.
+// The button works in Chrome and in v2.0+ wrappers. The reliable path
+// for Alaa is Ahmed sending her the APK file once, as he did for v1.5.
+const UPDATE_VERSION = '2.0';
+const UPDATE_APK_URL = './app/Cinderella-v2.0.apk';
+const UPDATE_DISMISS_KEY = 'cinderella_update_dismissed_' + UPDATE_VERSION;
+function maybeShowUpdateBanner() {
+  try {
+    const ua = navigator.userAgent || '';
+    const inOldWrapper = /wv/.test(ua) && !/CinderellaApp\//.test(ua);
+    if (!inOldWrapper) return;
+    if (localStorage.getItem(UPDATE_DISMISS_KEY)) return;
+    fetch(UPDATE_APK_URL, { method: 'HEAD' }).then((r) => {
+      if (r && r.ok) $('updateBanner').classList.remove('hidden');
+    }).catch(() => {});
+  } catch { /* silent */ }
+}
+$('updateBannerClose').addEventListener('click', (e) => {
+  e.stopPropagation();
+  try { localStorage.setItem(UPDATE_DISMISS_KEY, '1'); } catch { /* ignore */ }
+  $('updateBanner').classList.add('hidden');
+});
+
 // ---------- welcome screen ----------
 // Full-screen overlay shown on every app load, before the main page.
 // The tap itself IS the registration — no visit is logged on app load:
@@ -620,6 +696,9 @@ let welcomeDismissed = false;
 const welcomeOverlay = $('welcomeOverlay');
 const welcomeEnterBtn = $('welcomeEnterBtn');
 const welcomeCredit = $('welcomeCredit');
+// Deep link from a notification tap (?view=messages|poems|photos|themes):
+// parsed at boot, applied once the welcome screen is dismissed.
+let pendingDeepLinkView = null;
 function dismissWelcome(who) {
   if (welcomeDismissed) return;
   welcomeDismissed = true;
@@ -635,6 +714,13 @@ function dismissWelcome(who) {
   if (welcomeOverlay) {
     welcomeOverlay.classList.add('fading');
     setTimeout(() => { welcomeOverlay.classList.add('hidden'); }, 500);
+  }
+  // A notification tap asked for a specific tab — open it once the
+  // welcome screen is gone.
+  if (pendingDeepLinkView) {
+    const view = pendingDeepLinkView;
+    pendingDeepLinkView = null;
+    setTimeout(() => showView(view), 550);
   }
 }
 if (welcomeOverlay && welcomeEnterBtn) {
@@ -665,6 +751,18 @@ listenPhotos();
 // is logged when the overlay is dismissed.
 listenUpdates();
 initThemes(); // Themes section: cached theme paints instantly, Firestore syncs live
+// Deep link from a notification tap: ?view=messages|poems|photos|themes
+try {
+  const v = new URLSearchParams(window.location.search).get('view');
+  if (v && SECTION_VIEWS.includes(v)) pendingDeepLinkView = v;
+} catch { /* ignore */ }
+// FCM token (native v2.0 wrapper only): register now, and again once
+// identity has resolved (~2.5s) so the `who` field is right.
+requestPushToken();
+setTimeout(requestPushToken, 2500);
+// In-app update banner for the old v1.5 wrapper (HEAD-guarded: only when
+// the v2.0 APK actually exists on the site).
+maybeShowUpdateBanner();
 
 // ---------- ambient falling hearts (behind all content, never covers text) ----------
 // Small pink hearts fall slowly with a slight side-to-side drift, looping forever.
