@@ -47,6 +47,18 @@
       <span class="close" id="whatsNewClose" title="إغلاق">✕</span>
     </div>
 
+    <!-- In-app update banner — only shown inside the old v1.5 wrapper (no FCM),
+         and only when the v2.0 APK actually exists on the site (see main.js).
+         The tap downloads the new APK in Chrome / v2.0+ wrappers; in the old
+         v1.5 wrapper it does nothing (no DownloadListener) — Ahmed sends the
+         APK file directly as the reliable path. -->
+    <div id="updateBanner" class="update-banner hidden" role="button" tabindex="0">
+      <span>📲</span>
+      <span>في نسخة جديدة من التطبيق فيها الإشعارات — حدّثي التطبيق من هنا</span>
+      <a class="update-btn" id="updateBannerBtn" href="./app/Cinderella-v2.0.apk" download>تحديث التطبيق</a>
+      <span class="close" id="updateBannerClose" title="إغلاق">✕</span>
+    </div>
+
     <main>
       <!-- Daily messages (default) -->
       <section class="view active" id="view-messages">
