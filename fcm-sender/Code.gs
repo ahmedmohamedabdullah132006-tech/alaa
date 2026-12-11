@@ -355,6 +355,51 @@ function dailyMessageJob() {
   Logger.log('daily: sent day ' + info.dayNumber + ' (' + info.dateStr + ')');
 }
 
+
+/** Fajr dua — a new dawn dua for Alaa every morning (~05:10 Cairo). */
+var FAJR_DUAS = [
+  'اللهم في هذا الفجر ارزق آلاء راحة بال لا تنقطع، وفرحة تليق بقلبها.',
+  'يا رب مع نور الفجر نور قلب آلاء وطريقها، واكتب لها الخير حيث كان.',
+  'اللهم اجعل صباح آلاء بداية كل جميل، واصرف عنها كل هم وحزن.',
+  'ربنا يفتح لك أبواب الرزق والستر يا آلاء، ويحفظك من كل شر.',
+  'اللهم ارزق آلاء سكينة في قلبها وقوة في بدنها ونورًا في وجهها.',
+  'يا رب اجعل يوم آلاء سهلًا ميسرًا، وبارك لها في وقتها وعملها.',
+  'اللهم احفظ آلاء بعينك التي لا تنام، واجعلها دائمًا في أمانك.',
+  'ربنا يكتب لك يا آلاء في هذا اليوم فرحة من حيث لا تحتسبين.',
+  'اللهم اجعل لآلاء من كل هم فرجًا ومن كل ضيق مخرجًا.',
+  'يا رب ارزق آلاء الصحة والعافية، واشرح صدرها ويسر أمرها.',
+  'اللهم اجعل صباحها صباح خير وبركة، ومساءها مساء رضا وطمأنينة.',
+  'ربنا يبارك فيك يا آلاء وفي أهلك، ويجمعكم دائمًا على الخير.',
+  'اللهم ارزق آلاء قلبًا مطمئنًا وروحًا هادئة ونفسًا راضية.',
+  'يا رب حقق لآلاء ما تتمنى، واجعل القادم أجمل مما مضى.',
+  'اللهم اصرف عن آلاء كل سوء، وقرب منها كل خير.',
+  'ربنا يجعل يومك يا آلاء مليئًا بالضحك والرضا وراحة القلب.',
+  'اللهم ارزق آلاء توفيقًا في كل خطوة، ونجاحًا يفرح قلبها.',
+  'يا رب اجعل لآلاء نصيبًا من كل خير تقسمه في هذا اليوم.',
+  'اللهم احفظ ضحكة آلاء، ولا ترها في نفسها ولا في من تحب مكروهًا.',
+  'ربنا ينور دربك يا آلاء ويكتب لك السعادة في الدنيا والآخرة.',
+  'اللهم اجعل هذا الفجر بداية فرج قريب لآلاء ولكل من تحب.',
+  'يا رب ارزق آلاء رزقًا واسعًا حلالًا طيبًا وبارك لها فيه.',
+  'اللهم اجعل آلاء من أسعد خلقك اليوم وكل يوم.',
+  'ربنا يطبطب على قلبك يا آلاء ويجبر خاطرك جبرًا يليق بكرمه.',
+  'اللهم ارزق آلاء حبًا صادقًا وقلبًا لا يحزن أبدًا.',
+  'يا رب اجعل صباح آلاء صباح انتصار على كل تعب وهم.',
+  'اللهم اكتب لآلاء في هذا اليوم قبولًا في الأرض والسماء.',
+  'ربنا يحقق لك يا آلاء أمنية طال انتظارها، ويفرح قلبك بها.',
+  'اللهم اجعل آلاء في حفظك ورعايتك في كل لحظة من يومها.',
+  'يا رب اختم يوم آلاء بفرحة، وابدأ غدها ببشرى خير.',
+];
+function fajrDuaJob() {
+  var info = todayInfo_();
+  var dua = FAJR_DUAS[(info.dayNumber - 1) % FAJR_DUAS.length];
+  notify_('alaa', {
+    title: 'دعاء الفجر 🌅',
+    body: dua,
+    view: 'messages', kind: 'fajr'
+  });
+  Logger.log('fajr: sent day ' + info.dayNumber);
+}
+
 /* ---------------- polling (every 10 minutes) ---------------- */
 
 function pollJob() {
@@ -509,13 +554,14 @@ function setupTriggers() {
   var triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(function (t) {
     var fn = t.getHandlerFunction();
-    if (fn === 'dailyMessageJob' || fn === 'pollJob') ScriptApp.deleteTrigger(t);
+    if (fn === 'dailyMessageJob' || fn === 'pollJob' || fn === 'fajrDuaJob') ScriptApp.deleteTrigger(t);
   });
   // Script timezone is Africa/Cairo (set in appsscript.json; also
   // check Project Settings) so 00:00 means midnight in Cairo.
   ScriptApp.newTrigger('dailyMessageJob').timeBased().everyDays(1).atHour(0).create();
   ScriptApp.newTrigger('pollJob').timeBased().everyMinutes(10).create();
-  Logger.log('Triggers created: dailyMessageJob at 00:00, pollJob every 10 min');
+  ScriptApp.newTrigger('fajrDuaJob').timeBased().everyDays(1).atHour(5).nearMinute(10).create();
+  Logger.log('Triggers created: dailyMessageJob at 00:00, fajrDuaJob ~05:10, pollJob every 10 min');
 }
 
 /** Manual test: run testSend('alaa') or testSend('ahmed') from the editor. */
