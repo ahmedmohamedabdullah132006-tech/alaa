@@ -2,7 +2,7 @@ import './styles.css';
 import { db, auth, ADMIN_EMAIL } from './firebase.js';
 import { DAILY_MESSAGES, todayMessage } from './messages.js';
 import {
-  collection, doc, addDoc, setDoc,
+  collection, doc, addDoc, setDoc, getDoc, increment,
   onSnapshot, serverTimestamp,
 } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -52,7 +52,7 @@ onAuthStateChanged(auth, (user) => {
 const navButtons = [...document.querySelectorAll('.bottom-nav button')];
 // The section currently on screen; 'messages' is the default view on load.
 let currentSection = 'messages';
-const SECTION_VIEWS = ['messages', 'poems', 'photos', 'themes'];
+const SECTION_VIEWS = ['messages', 'poems', 'garden', 'photos', 'themes'];
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const el = $('view-' + name);
@@ -341,6 +341,7 @@ function listenPhotos() {
         return tOf(b) - tOf(a);
       });
       renderPhotos();
+      updateWelcomePhoto();
     }, () => renderPhotos());
   } catch {
     renderPhotos();
@@ -503,7 +504,7 @@ function logSectionVisit(section) {
 
 // ---------- what's new alerts ----------
 const LAST_SEEN_KEY = 'cinderella_last_seen';
-const KIND_VIEW = { poem: 'poems', photo: 'photos', message: 'messages' };
+const KIND_VIEW = { poem: 'poems', photo: 'photos', message: 'messages', bouquet: 'garden' };
 let pendingUpdate = null; // { ms, kind, label }
 
 function markUpdateSeen() {
@@ -776,6 +777,7 @@ function dismissWelcome(who) {
     }).catch(() => {});
   } catch { /* silent */ }
   logSectionVisit('messages'); // default section counts once, on entry
+  if (who === 'alaa') waterGarden(); // her entry waters the rose
   if (welcomeOverlay) {
     welcomeOverlay.classList.add('fading');
     setTimeout(() => { welcomeOverlay.classList.add('hidden'); }, 500);
@@ -788,8 +790,25 @@ function dismissWelcome(who) {
     setTimeout(() => showView(view), 550);
   }
 }
+let enterDodges = 0;
+const DODGE_TEXTS = [
+  'لااا مش هنا 😜',
+  'قربتي قربتي 🙈',
+  'حاولي تاني يا سندريلا ♡',
+  'خلاص آخر مرة... ادخلي ♡',
+];
 if (welcomeOverlay && welcomeEnterBtn) {
-  welcomeEnterBtn.addEventListener('click', () => dismissWelcome('alaa'));
+  welcomeEnterBtn.addEventListener('click', () => {
+    if (enterDodges < 4) {
+      enterDodges += 1;
+      const x = Math.round((Math.random() * 2 - 1) * 115) || 90;
+      const y = Math.round((Math.random() * 2 - 1) * 65);
+      welcomeEnterBtn.style.transform = `translate(${x}px, ${y}px)`;
+      welcomeEnterBtn.textContent = DODGE_TEXTS[enterDodges - 1];
+      return;
+    }
+    dismissWelcome('alaa');
+  });
 }
 let welcomeCreditTaps = 0;
 let welcomeCreditTimer = null;
@@ -805,6 +824,298 @@ if (welcomeOverlay && welcomeCredit) {
   });
 }
 
+
+// ---------- حديقتنا: garden, mood, bottle, wish, gratitude, bouquet ----------
+// Cairo calendar day key (YYYY-MM-DD) — all daily features roll over at
+// Cairo midnight, same as the daily message.
+function cairoDayKey(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(date);
+}
+function shiftDayKey(key, days) {
+  const [y, m, d] = key.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + days));
+  return t.toISOString().slice(0, 10);
+}
+const dayWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? 'أيام' : 'يوم');
+
+// --- rose garden: grows with her daily entry, wilts when she misses a day
+let gardenBrokenStreak = false;
+function renderGarden(data) {
+  const rose = $('gardenRose');
+  const status = $('gardenStatus');
+  if (!rose || !status) return;
+  if (!data || !data.lastDay) {
+    rose.textContent = '🌱';
+    rose.classList.remove('wilted');
+    status.textContent = 'الوردة مستنياكي تسقيها بدخولك ♡';
+    return;
+  }
+  const today = cairoDayKey();
+  const missed = data.lastDay < shiftDayKey(today, -1);
+  const streak = data.streak || 1;
+  rose.textContent = missed ? '🥀' : streak === 1 ? '🌱' : streak === 2 ? '🌿' : streak === 3 ? '🌷' : '🌹';
+  rose.classList.toggle('wilted', missed);
+  if (missed) {
+    status.textContent = 'الوردة دبلانة شوية عشان غبتي... ادخلي واسقيها ♡';
+  } else if (gardenBrokenStreak) {
+    status.textContent = 'الوردة كانت دبلانة، بس رجعتي وسقيتيها ♡ نبدأ من جديد';
+  } else {
+    status.textContent = `الوردة بقالها ${streak} ${dayWord(streak)} بتكبر معاكي 🌹`;
+  }
+}
+function initGarden() {
+  try {
+    onSnapshot(doc(db, 'garden', 'state'), (snap) => {
+      renderGarden(snap.exists() ? snap.data() : null);
+    }, () => {});
+  } catch { /* silent */ }
+}
+async function waterGarden() {
+  try {
+    const ref = doc(db, 'garden', 'state');
+    const snap = await getDoc(ref);
+    const today = cairoDayKey();
+    const d = snap.exists() ? snap.data() : null;
+    if (d && d.lastDay === today) { renderGarden(d); return; }
+    const continued = d && d.lastDay === shiftDayKey(today, -1);
+    gardenBrokenStreak = !!d && !continued;
+    const next = {
+      streak: continued ? (d.streak || 1) + 1 : 1,
+      total: (d && d.total ? d.total : 0) + 1,
+      lastDay: today,
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(ref, next, { merge: true });
+    renderGarden(next);
+  } catch { /* silent */ }
+}
+
+// --- mood of the day (a sad mood notifies Ahmed via the sender poll)
+const MOODS = [
+  { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
+  { v: 'happy', ic: '🥰', label: 'حاسة بحب', reply: 'وأحمد بيحبك أكتر ♡' },
+  { v: 'good', ic: '😊', label: 'كويسة', reply: 'الحمد لله، ربنا يديمها عليكي ♡' },
+  { v: 'ok', ic: '😐', label: 'عادي', reply: 'بكرة أحلى بإذن الله ♡' },
+  { v: 'sad', ic: '😔', label: 'زعلانة', reply: 'ربنا يطبطب على قلبك... أحمد هيطمن عليكي ♡' },
+  { v: 'tired', ic: '😢', label: 'تعبانة', reply: 'ربنا يقويكي... أحمد هيطمن عليكي ♡' },
+];
+function initMood() {
+  const row = $('moodRow');
+  if (!row) return;
+  const today = cairoDayKey();
+  let picked = null;
+  try { picked = localStorage.getItem('cinderella_mood_' + today); } catch { /* ignore */ }
+  MOODS.forEach((m) => {
+    const b = document.createElement('button');
+    b.className = 'mood-btn' + (picked === m.v ? ' picked' : '');
+    b.innerHTML = `<span class="mood-ic">${m.ic}</span>${m.label}`;
+    b.onclick = () => {
+      row.querySelectorAll('.mood-btn').forEach((x) => x.classList.remove('picked'));
+      b.classList.add('picked');
+      try { localStorage.setItem('cinderella_mood_' + today, m.v); } catch { /* ignore */ }
+      $('moodStatus').textContent = m.reply;
+      try {
+        addDoc(collection(db, 'moods'), {
+          day: today, mood: m.v, emoji: m.ic, label: m.label,
+          who: 'alaa', at: serverTimestamp(),
+        }).catch(() => {});
+      } catch { /* silent */ }
+    };
+    row.appendChild(b);
+  });
+  const current = MOODS.find((m) => m.v === picked);
+  if (current) $('moodStatus').textContent = current.reply;
+}
+
+// --- message bottle: a random note from Ahmed on every tap
+const BOTTLE_STARTERS = [
+  'افتكري دايمًا إنك أجمل حاجة حصلت في حياتي ♡',
+  'لو الدنيا ضاقت بيكي، أنا هنا... دايمًا هنا.',
+  'ضحكتك هي أحلى أغنية سمعتها في حياتي.',
+  'ربنا يخليكي ليا يا سندريلا ♡',
+  'كل يوم معاكي هو عيد صغير.',
+];
+let bottleMessages = [];
+let lastBottleIdx = -1;
+function initBottle() {
+  const btn = $('bottleBtn');
+  if (!btn) return;
+  try {
+    onSnapshot(collection(db, 'bottle_messages'), (snap) => {
+      bottleMessages = [];
+      snap.forEach((d) => { const t = (d.data().text || '').trim(); if (t) bottleMessages.push(t); });
+    }, () => {});
+  } catch { /* silent */ }
+  btn.onclick = () => {
+    const list = bottleMessages.length ? bottleMessages : BOTTLE_STARTERS;
+    let idx = Math.floor(Math.random() * list.length);
+    if (list.length > 1 && idx === lastBottleIdx) idx = (idx + 1) % list.length;
+    lastBottleIdx = idx;
+    const el = $('bottleMsg');
+    el.textContent = list[idx];
+    el.classList.remove('hidden');
+  };
+}
+
+// --- star wish: one wish a night becomes a star in her sky
+function renderWishSky(count) {
+  const sky = $('wishSky');
+  if (!sky) return;
+  sky.innerHTML = '';
+  const shown = Math.min(count, 120);
+  for (let i = 0; i < shown; i += 1) {
+    const star = document.createElement('span');
+    star.className = 'wish-star';
+    star.textContent = '✦';
+    // deterministic pseudo-random placement so stars don't jump around
+    const x = ((i * 37.7 + 13) % 96) + 1;
+    const y = ((i * 53.3 + 7) % 86) + 4;
+    star.style.left = x + '%';
+    star.style.top = y + '%';
+    star.style.fontSize = (10 + ((i * 7) % 9)) + 'px';
+    star.style.animationDelay = ((i * 0.37) % 2.6) + 's';
+    sky.appendChild(star);
+  }
+  $('wishCount').textContent = count > 0
+    ? `عندك ${count} ${count === 1 ? 'نجمة' : count === 2 ? 'نجمتين' : 'نجوم'} في السماء ⭐`
+    : 'لسه مفيش نجوم... اكتبي أول أمنية ⭐';
+}
+function initWish() {
+  try {
+    onSnapshot(doc(db, 'stars', 'state'), (snap) => {
+      renderWishSky(snap.exists() ? (snap.data().count || 0) : 0);
+    }, () => renderWishSky(0));
+  } catch { renderWishSky(0); }
+  const btn = $('wishBtn');
+  if (!btn) return;
+  const today = cairoDayKey();
+  let wished = false;
+  try { wished = localStorage.getItem('cinderella_wish_day') === today; } catch { /* ignore */ }
+  if (wished) $('wishStatus').textContent = 'أمنية النهاردة اتعلقت على نجمة خلاص ⭐ ارجعي بكرة لأمنية جديدة.';
+  btn.onclick = async () => {
+    const text = $('wishInput').value.trim();
+    if (!text) { $('wishStatus').textContent = 'اكتبي أمنيتك الأول ♡'; return; }
+    if (wished) { $('wishStatus').textContent = 'أمنية واحدة كل ليلة يا سندريلا ⭐ ارجعي بكرة.'; return; }
+    wished = true;
+    try { localStorage.setItem('cinderella_wish_day', today); } catch { /* ignore */ }
+    $('wishInput').value = '';
+    $('wishStatus').textContent = 'أمنيتك اتعلقت على نجمة ⭐ ربنا يحققها ليكي ♡';
+    try {
+      await addDoc(collection(db, 'wishes'), { text, day: today, who: 'alaa', at: serverTimestamp() });
+      await setDoc(doc(db, 'stars', 'state'), { count: increment(1) }, { merge: true });
+    } catch { /* silent */ }
+  };
+}
+
+// --- gratitude box: a happy thing every day, kept on her device + Firestore
+function gratitudeArchive() {
+  try { return JSON.parse(localStorage.getItem('cinderella_gratitude') || '[]'); } catch { return []; }
+}
+function renderGratitude() {
+  const list = $('gratitudeList');
+  if (!list) return;
+  const items = gratitudeArchive();
+  list.innerHTML = '';
+  items.slice(0, 30).forEach((it) => {
+    const div = document.createElement('div');
+    div.className = 'gratitude-item';
+    const date = document.createElement('div');
+    date.className = 'gratitude-date';
+    date.textContent = new Date(it.day + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    const text = document.createElement('div');
+    text.textContent = it.text;
+    div.append(date, text);
+    list.appendChild(div);
+  });
+}
+function initGratitude() {
+  renderGratitude();
+  const btn = $('gratitudeBtn');
+  if (!btn) return;
+  btn.onclick = () => {
+    const text = $('gratitudeInput').value.trim();
+    if (!text) return;
+    const today = cairoDayKey();
+    const items = gratitudeArchive();
+    items.unshift({ day: today, text });
+    try { localStorage.setItem('cinderella_gratitude', JSON.stringify(items.slice(0, 365))); } catch { /* ignore */ }
+    $('gratitudeInput').value = '';
+    renderGratitude();
+    try {
+      addDoc(collection(db, 'gratitude'), { text, day: today, who: 'alaa', at: serverTimestamp() }).catch(() => {});
+    } catch { /* silent */ }
+  };
+}
+
+// --- bouquet from Ahmed: card in the garden + a surprise overlay when new
+function listenBouquet() {
+  try {
+    onSnapshot(doc(db, 'bouquet', 'current'), (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      const atMs = d.at && d.at.toMillis ? d.at.toMillis() : 0;
+      $('bouquetCard').classList.remove('hidden');
+      $('bouquetMsg').textContent = d.message || 'من غير مناسبة... بس عشان بحبك ♡';
+      $('bouquetDate').textContent = atMs
+        ? new Date(atMs).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })
+        : '';
+      let seen = 0;
+      try { seen = Number(localStorage.getItem('cinderella_bouquet_seen') || 0); } catch { /* ignore */ }
+      if (atMs > seen && !isAdminDevice()) {
+        $('bouquetOverlayMsg').textContent = d.message || 'من غير مناسبة... بس عشان بحبك ♡';
+        const petals = $('bouquetPetals');
+        petals.innerHTML = '';
+        for (let i = 0; i < 26; i += 1) {
+          const petal = document.createElement('span');
+          petal.className = 'bouquet-petal';
+          petal.textContent = i % 3 === 0 ? '🌸' : '♡';
+          petal.style.left = ((i * 41) % 100) + '%';
+          petal.style.fontSize = (14 + ((i * 11) % 18)) + 'px';
+          petal.style.animationDuration = (5 + ((i * 7) % 6)) + 's';
+          petal.style.animationDelay = ((i * 0.53) % 5) + 's';
+          petals.appendChild(petal);
+        }
+        $('bouquetOverlay').classList.remove('hidden');
+        $('bouquetCloseBtn').onclick = () => {
+          try { localStorage.setItem('cinderella_bouquet_seen', String(atMs)); } catch { /* ignore */ }
+          $('bouquetOverlay').classList.add('hidden');
+        };
+      }
+    }, () => {});
+  } catch { /* silent */ }
+}
+
+// --- daily welcome photo: rotates through the Photos section at midnight
+function updateWelcomePhoto() {
+  if (!welcomeOverlay || !photosCache.length) return;
+  const tOf = (p) => {
+    const t = p.at || p.createdAt;
+    return t && t.toMillis ? t.toMillis() : 0;
+  };
+  const sorted = photosCache.filter((p) => photoSrc(p)).sort((a, b) => tOf(a) - tOf(b));
+  if (!sorted.length) return;
+  const { dayNumber } = todayMessage(new Date());
+  const src = photoSrc(sorted[(dayNumber - 1) % sorted.length]);
+  if (!src) return;
+  welcomeOverlay.style.backgroundImage =
+    'radial-gradient(ellipse 90% 60% at 50% 110%, rgba(var(--glow-c), 0.20), transparent 60%),' +
+    'linear-gradient(180deg, rgba(var(--scrim), 0.78) 0%, rgba(var(--scrim), 0.48) 38%, rgba(var(--scrim), 0.45) 55%, rgba(var(--scrim), 0.82) 100%),' +
+    `url("${src}")`;
+  welcomeOverlay.style.backgroundSize = 'auto, auto, cover';
+  welcomeOverlay.style.backgroundPosition = 'center, center, center 30%';
+  welcomeOverlay.style.backgroundRepeat = 'no-repeat';
+}
+// Cairo-midnight rollover while the app stays open: new photo + new message.
+let lastCairoDay = cairoDayKey();
+setInterval(() => {
+  const now = cairoDayKey();
+  if (now !== lastCairoDay) {
+    lastCairoDay = now;
+    updateWelcomePhoto();
+    renderToday();
+  }
+}, 60000);
+
 // ---------- boot ----------
 renderToday();
 resolveReadButton(); // start the admin check for the read-receipt button
@@ -815,6 +1126,12 @@ listenPhotos();
 // (see dismissWelcome() above), and the default 'messages' section visit
 // is logged when the overlay is dismissed.
 listenUpdates();
+initGarden();
+initMood();
+initBottle();
+initWish();
+initGratitude();
+listenBouquet();
 initThemes(); // Themes section: cached theme paints instantly, Firestore syncs live
 // Deep link from a notification tap: ?view=messages|poems|photos|themes
 try {

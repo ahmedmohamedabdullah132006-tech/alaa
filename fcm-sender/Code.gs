@@ -362,6 +362,7 @@ function pollJob() {
   pollReads_();
   pollTheme_();
   pollVisits_();
+  pollMoods_();
 }
 
 /** meta/updates — new/edited writing, new photo, today's message edited. */
@@ -375,7 +376,7 @@ function pollMeta_() {
   if (!ms || ms <= lastMs) return;
   var kind = fStr_(doc.fields, 'kind') || 'message';
   var label = fStr_(doc.fields, 'label') || 'فيه حاجة جديدة';
-  var view = kind === 'poem' ? 'poems' : kind === 'photo' ? 'photos' : 'messages';
+  var view = kind === 'poem' ? 'poems' : kind === 'photo' ? 'photos' : kind === 'bouquet' ? 'garden' : 'messages';
   if (kind === 'poem' || kind === 'message') {
     // Writings and message edits are admin-only: always Ahmed -> Alaa.
     notify_('alaa', {
@@ -392,6 +393,12 @@ function pollMeta_() {
     } catch (e) { Logger.log('photo direction read failed: ' + e); }
     notify_(by === 'alaa' ? 'ahmed' : 'alaa', {
       title: 'صورة جديدة 🖼️', body: label, view: 'photos', kind: 'content'
+    });
+  } else if (kind === 'bouquet') {
+    // Bouquets are admin-only: always Ahmed -> Alaa.
+    notify_('alaa', {
+      title: 'أحمد بعتلك بوكيه ورد 💐', body: 'افتحي التطبيق وشوفيه ♡',
+      view: 'garden', kind: 'content'
     });
   } else {
     notify_('alaa', { title: 'تحديث جديد ✨', body: label, view: view, kind: 'content' });
@@ -472,6 +479,27 @@ function pollVisits_() {
     if (ms > newestMs) newestMs = ms;
   });
   if (newestMs > lastMs) props.setProperty('last_visit_ms', String(newestMs));
+}
+
+
+/** moods — a sad/tired mood from Alaa notifies Ahmed to check on her. */
+function pollMoods_() {
+  var props = PropertiesService.getScriptProperties();
+  var lastMs = parseInt(props.getProperty('last_mood_ms') || '0', 10) || 0;
+  var docs;
+  try { docs = fsNewest_('moods', 1); } catch (e) { Logger.log('moods read failed: ' + e); return; }
+  if (!docs.length) return;
+  var ms = fTsMs_(docs[0].fields, 'at');
+  if (!ms || ms <= lastMs) return;
+  var mood = fStr_(docs[0].fields, 'mood') || '';
+  if (mood === 'sad' || mood === 'tired') {
+    notify_('ahmed', {
+      title: mood === 'sad' ? 'آلاء زعلانة 😔' : 'آلاء تعبانة 😢',
+      body: 'طمن عليها يا أحمد ♡',
+      view: 'garden', kind: 'mood'
+    });
+  }
+  props.setProperty('last_mood_ms', String(ms));
 }
 
 /* ---------------- triggers + test ---------------- */

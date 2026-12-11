@@ -11,16 +11,16 @@
     try { var __t = localStorage.getItem('cinderella_theme'); if (__t && __t !== 'cinderella') document.documentElement.setAttribute('data-theme', __t); } catch (e) {}
   </script>
   <meta name="description" content="Cinderella World: رسائل يومية هادئة، كتابات، وصور. خلفية مجرّة هادئة ومريحة." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://ahmedmohamedabdullah132006-tech.github.io/alaa/" />
-    <meta property="og:site_name" content="Cinderella World" />
-    <meta property="og:title" content="Cinderella World" />
-    <meta property="og:description" content="مكانك الهادي مستنيكي ♡" />
-    <meta property="og:image" content="https://ahmedmohamedabdullah132006-tech.github.io/alaa/icon.png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Cinderella World" />
-    <meta name="twitter:description" content="مكانك الهادي مستنيكي ♡" />
-    <meta name="twitter:image" content="https://ahmedmohamedabdullah132006-tech.github.io/alaa/icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ahmedmohamedabdullah132006-tech.github.io/alaa/" />
+  <meta property="og:site_name" content="Cinderella World" />
+  <meta property="og:title" content="Cinderella World" />
+  <meta property="og:description" content="مكانك الهادي مستنيكي ♡" />
+  <meta property="og:image" content="https://ahmedmohamedabdullah132006-tech.github.io/alaa/icon.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cinderella World" />
+  <meta name="twitter:description" content="مكانك الهادي مستنيكي ♡" />
+  <meta name="twitter:image" content="https://ahmedmohamedabdullah132006-tech.github.io/alaa/icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.png" type="image/png" />
   <title>Cinderella World</title>
@@ -120,16 +120,69 @@
           <p class="theme-status" id="themeStatus"></p>
         </div>
       </section>
+      <section class="view" id="view-garden">
+        <div class="card garden-card">
+          <h2>حديقتنا 🌹</h2>
+          <div class="garden-rose" id="gardenRose">🌱</div>
+          <p class="garden-status" id="gardenStatus">الوردة مستنياكي تسقيها بدخولك ♡</p>
+          <p class="muted">الوردة بتكبر كل يوم تدخلي فيه التطبيق، ولو غبتي يوم هتدبل شوية لحد ما ترجعي.</p>
+        </div>
+        <div class="card">
+          <h2>مزاجك النهاردة؟</h2>
+          <div class="mood-row" id="moodRow"></div>
+          <p class="muted" id="moodStatus"></p>
+        </div>
+        <div class="card">
+          <h2>زجاجة الرسائل 🍾</h2>
+          <p class="muted">دوسي على الزجاجة وتطلعلك رسالة من أحمد ♡</p>
+          <button class="bottle-btn" id="bottleBtn" aria-label="افتحي رسالة">🍾</button>
+          <p class="bottle-msg hidden" id="bottleMsg"></p>
+        </div>
+        <div class="card">
+          <h2>أمنية النجمة ⭐</h2>
+          <div class="wish-sky" id="wishSky"></div>
+          <p class="muted" id="wishCount"></p>
+          <textarea id="wishInput" rows="2" maxlength="300" placeholder="اكتبي أمنية الليلة..."></textarea>
+          <button class="btn" id="wishBtn">علّقي أمنيتك على نجمة ⭐</button>
+          <p class="muted" id="wishStatus"></p>
+        </div>
+        <div class="card">
+          <h2>صندوق الشكر 🤍</h2>
+          <p class="muted">اكتبي حاجة حلوة حصلت النهاردة، وهتفضل محفوظة هنا ترجعيلها وقت ما تحبي.</p>
+          <textarea id="gratitudeInput" rows="2" maxlength="300" placeholder="النهاردة أنا شاكرة عشان..."></textarea>
+          <button class="btn" id="gratitudeBtn">حطيها في الصندوق 🤍</button>
+          <div id="gratitudeList"></div>
+        </div>
+        <div class="card hidden" id="bouquetCard">
+          <h2>بوكيه من أحمد 💐</h2>
+          <div class="bouquet-big">💐</div>
+          <p id="bouquetMsg"></p>
+          <p class="muted" id="bouquetDate"></p>
+        </div>
+      </section>
     </main>
 
     <footer id="appFooter">صُنع بحب وهدوء — Cinderella ♡</footer>
 
     <nav class="bottom-nav" aria-label="التنقل">
-      <button data-view="messages" class="active"><span class="ic">💌</span>الرسائل اليومية<span class="nav-dot hidden" id="dot-messages"></span></button>
+      <button data-view="messages" class="active"><span class="ic">💌</span>الرسائل<span class="nav-dot hidden" id="dot-messages"></span></button>
       <button data-view="poems"><span class="ic">🪶</span>كتابات أحمد<span class="nav-dot hidden" id="dot-poems"></span></button>
+      <button data-view="garden" class="nav-center"><span class="ic nav-center-ic">🌹</span>حديقتنا</button>
       <button data-view="photos"><span class="ic">🖼️</span>الصور<span class="nav-dot hidden" id="dot-photos"></span></button>
       <button data-view="themes"><span class="ic">🎨</span>الثيمات</button>
     </nav>
+  </div>
+
+
+  <!-- Bouquet surprise overlay — shown when Ahmed sends a new bouquet -->
+  <div id="bouquetOverlay" class="bouquet-overlay hidden">
+    <div class="bouquet-petals" id="bouquetPetals" aria-hidden="true"></div>
+    <div class="bouquet-inner">
+      <div class="bouquet-emoji">💐</div>
+      <h2>أحمد بعتلك بوكيه ورد</h2>
+      <p id="bouquetOverlayMsg"></p>
+      <button class="btn" id="bouquetCloseBtn">شكرًا يا أحمد ♡</button>
+    </div>
   </div>
 
   <!-- Photo viewer modal -->

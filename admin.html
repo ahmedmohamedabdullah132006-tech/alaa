@@ -111,6 +111,41 @@
         </div>
 
         <div class="card admin-card">
+          <h2>بوكيه ورد لآلاء 💐</h2>
+          <p class="muted">ابعت لها بوكيه افتراضي — هيظهر لها في التطبيق مع إشعار على موبايلها.</p>
+          <textarea id="bouquetInput" rows="2" maxlength="300" placeholder="كلمة مع البوكيه (اختياري)..."></textarea>
+          <div class="row">
+            <button class="btn" id="sendBouquetBtn">ابعت البوكيه 💐</button>
+          </div>
+          <p class="muted" id="bouquetStatus"></p>
+        </div>
+
+        <div class="card admin-card">
+          <h2>زجاجة الرسائل 🍾</h2>
+          <p class="muted">رسائلك اللي بتطلع لها عشوائي لما تدوس على الزجاجة في حديقتنا. ضيف رسائل كتير عشان متتكررش.</p>
+          <textarea id="bottleInput" rows="2" maxlength="300" placeholder="اكتب رسالة جديدة للزجاجة..."></textarea>
+          <div class="row">
+            <button class="btn" id="addBottleBtn">ضيف للزجاجة 🍾</button>
+          </div>
+          <p class="muted" id="bottleCount"></p>
+          <div id="bottleList"></div>
+        </div>
+
+        <div class="card admin-card">
+          <h2>حديقتنا عند آلاء 🌹</h2>
+          <p class="muted" id="gardenAdminStatus">جاري التحميل…</p>
+          <h3>مزاجها</h3>
+          <div id="moodsList"><p class="muted">جاري التحميل…</p></div>
+          <h3>أمنيات النجوم ⭐</h3>
+          <div id="wishesList"><p class="muted">جاري التحميل…</p></div>
+          <h3>صندوق الشكر 🤍</h3>
+          <div id="gratitudeAdminList"><p class="muted">جاري التحميل…</p></div>
+          <div class="row">
+            <button class="btn small secondary" id="gardenRefreshBtn">تحديث</button>
+          </div>
+        </div>
+
+        <div class="card admin-card">
           <h2>الصور</h2>
           <p class="muted">صور الألبوم — تحت كل صورة دعاء، تقدر تعدّله أو تحذف الصورة.</p>
           <div class="photo-grid" id="adminPhotosGrid"></div>
