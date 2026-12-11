@@ -429,3 +429,7 @@ footer a { text-decoration: none; }
 @keyframes flameFlicker { from { transform: rotate(-3deg) scaleY(0.96); } to { transform: rotate(3.5deg) scaleY(1.06) scaleX(0.97); } }
 @keyframes glowPulse { 0%, 100% { opacity: 0.75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.09); } }
 @media (prefers-reduced-motion: reduce) { .candle-flame, .candle-glow { animation: none; } }
+
+.moon-emoji.wink { animation: moonWink 0.55s ease-in-out; }
+@keyframes moonWink { 0%, 100% { transform: scaleY(1) rotate(0deg); } 40% { transform: scaleY(0.72) rotate(-6deg); } 70% { transform: scaleY(1.06) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .moon-emoji.wink { animation: none; } }

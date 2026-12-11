@@ -953,6 +953,20 @@ function initMoon() {
     saysEl.textContent = says[idx];
     saysEl.classList.remove('hidden');
   }
+  // the moon winks at her every few seconds
+  if (!window.__moonWink) {
+    window.__moonWink = true;
+    const wink = () => {
+      emojiEl.classList.remove('wink');
+      void emojiEl.offsetWidth;
+      emojiEl.classList.add('wink');
+      const original = emojiEl.textContent;
+      emojiEl.textContent = '😉';
+      setTimeout(() => { emojiEl.textContent = original; }, 550);
+      setTimeout(wink, 4200 + Math.random() * 3800);
+    };
+    setTimeout(wink, 2600);
+  }
 }
 
 
