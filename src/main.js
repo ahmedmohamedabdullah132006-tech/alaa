@@ -1035,6 +1035,73 @@ function initWish() {
 }
 
 
+
+// --- her name written in stars: sample the letters, light them as stars
+function initNameStars() {
+  const canvas = $('nameStars');
+  if (!canvas) return;
+  const W = canvas.width;
+  const H = canvas.height;
+  const off = document.createElement('canvas');
+  off.width = W;
+  off.height = H;
+  const octx = off.getContext('2d');
+  octx.fillStyle = '#fff';
+  octx.textAlign = 'center';
+  octx.textBaseline = 'middle';
+  octx.font = '700 150px system-ui, sans-serif';
+  octx.fillText('آلاء', W / 2, H / 2 - 30);
+  octx.font = '700 64px system-ui, sans-serif';
+  octx.fillText('ورد', W / 2, H / 2 + 95);
+  let points = [];
+  try {
+    const data = octx.getImageData(0, 0, W, H).data;
+    for (let y = 0; y < H; y += 5) {
+      for (let x = 0; x < W; x += 5) {
+        if (data[(y * W + x) * 4 + 3] > 140 && Math.random() < 0.72) {
+          points.push({
+            x: x + (Math.random() * 4 - 2),
+            y: y + (Math.random() * 4 - 2),
+            r: 1 + Math.random() * 1.9,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.6 + Math.random() * 1.6,
+          });
+        }
+      }
+    }
+  } catch { points = []; }
+  const bgStars = Array.from({ length: 90 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: 0.5 + Math.random() * 1.1, phase: Math.random() * Math.PI * 2,
+  }));
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    bgStars.forEach((st) => {
+      ctx.globalAlpha = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(t / 900 + st.phase));
+      ctx.fillStyle = '#e9d5ff';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    points.forEach((pt) => {
+      const tw = 0.55 + 0.45 * Math.sin(t / 700 * pt.speed + pt.phase);
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = '#fde68a';
+      ctx.shadowColor = 'rgba(253,230,138,0.95)';
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    if (!reduced) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
 // --- word garden: every sweet word from Ahmed is a flower she can tap
 const FLOWER_EMOJIS = ['🌸', '🌹', '🌷', '🌻', '🌺', '🌼', '💐', '🪷'];
 function initWordGarden() {
@@ -1198,6 +1265,7 @@ initBottle();
 initWish();
 initGratitude();
 initWordGarden();
+initNameStars();
 listenBouquet();
 initThemes(); // Themes section: cached theme paints instantly, Firestore syncs live
 // Deep link from a notification tap: ?view=messages|poems|photos|themes
