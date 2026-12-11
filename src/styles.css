@@ -384,3 +384,9 @@ footer a { text-decoration: none; }
 #wordGardenCount { text-align: center; }
 
 .name-stars { width: 100%; height: auto; display: block; border-radius: 16px; margin-top: 10px; background: linear-gradient(180deg, rgba(8,5,24,0.92), rgba(42,20,40,0.85)); border: 1px solid var(--card-border); }
+
+.zodiac-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+.zodiac-btn { background: rgba(0,0,0,0.25); border: 1px solid var(--card-border); border-radius: 14px; padding: 8px 2px 6px; cursor: pointer; font-family: inherit; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.zodiac-btn .zodiac-ic { display: block; font-size: 20px; }
+.zodiac-btn.picked { border-color: rgba(var(--accent-rgb), 0.8); background: rgba(var(--accent-rgb), 0.18); color: var(--rose); font-weight: 700; }
+.horoscope-text { color: var(--ink); font-size: 16px; line-height: 1.95; text-align: center; margin: 14px 4px 4px; }

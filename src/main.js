@@ -917,6 +917,81 @@ function initMoon() {
   $('moonDua').textContent = phase.dua;
 }
 
+
+// --- her horoscope today: she picks her sign once, a new reading daily
+const ZODIAC = [
+  { name: 'الحمل', ic: '♈' }, { name: 'الثور', ic: '♉' }, { name: 'الجوزاء', ic: '♊' },
+  { name: 'السرطان', ic: '♋' }, { name: 'الأسد', ic: '♌' }, { name: 'العذراء', ic: '♍' },
+  { name: 'الميزان', ic: '♎' }, { name: 'العقرب', ic: '♏' }, { name: 'القوس', ic: '♐' },
+  { name: 'الجدي', ic: '♑' }, { name: 'الدلو', ic: '♒' }, { name: 'الحوت', ic: '♓' },
+];
+const HOROSCOPES = [
+  'النهاردة قلبك هيبقى أخف من امبارح، وفي كلمة حلوة جاية في طريقك هتغير مودك كله.',
+  'النجوم بتقول إن في حد بيفكر فيكي دلوقتي وبيبتسم من غير سبب.',
+  'يوم مناسب للهدوء والدلع، متحمليش نفسك فوق طاقتها يا سندريلا.',
+  'في فرحة صغيرة مستنياكي النهاردة، خلي عينيكي مفتوحة عليها.',
+  'طاقتك النهاردة عالية وضحكتك هتعدي اللي حواليكي، استغليها.',
+  'النهاردة يوم الحظ في الحب، كلمة منك هتوصل لقلب اللي بتحبيه على طول.',
+  'خدي بالك من نفسك النهاردة، جسمك محتاج راحة وقلبك محتاج طبطبة.',
+  'في خبر حلو بيقرب منك خطوة خطوة، اصبري وكملي زي ما انتي.',
+  'النهاردة لونك هيبقى منور أكتر من العادة، والكل هيلاحظ.',
+  'متخافيش من قرار صغير واقف قدامك، قلبك عارف الطريق الصح.',
+  'يومك هيبدأ هادي ويخلص بضحكة، وعد من النجوم.',
+  'في ذكرى حلوة هتعدي على بالك النهاردة وهتخليكي تبتسمي لوحدك.',
+  'النهاردة مناسب تكلمي حد وحشك، الكلام هيفرق معاكي أوي.',
+  'ربنا كاتب لك النهاردة ستر ورضا، امشي مطمنة.',
+  'طاقتك الرومانسية في أعلى مستوياتها النهاردة، استعدي لدلع زيادة.',
+  'في حاجة كنتِ مستنياها هتتحرك النهاردة أخيرًا.',
+  'النهاردة يومك في الشغل والدراسة، تركيزك عالي ونجاحك قريب.',
+  'خليكي قريبة من اللي بيحبوكي النهاردة، حضنهم دوا.',
+  'النجوم بتطمنك: اللي جاي أحلى من اللي فات بكتير.',
+  'في مفاجأة صغيرة من حد بيحبك في الطريق إليكي.',
+  'النهاردة اسمعي أغنيتك المفضلة وارقصي، روحك محتاجة ده.',
+  'قلبك النهاردة هيبقى دافي، وكل اللي يقرب منك هيحس بده.',
+  'متردديش في طلب المساعدة النهاردة، اللي حواليكي بيحبوكي.',
+  'يوم مناسب لبداية عادة حلوة صغيرة هتفرق معاكي بعدين.',
+  'النهاردة عينيكي هتلمع زيادة، يمكن عشان حد شايفك أجمل واحدة في الدنيا.',
+  'في باب خير هيتفتح لك النهاردة من حيث لا تحتسبي.',
+  'خدي نفس عميق وابتسمي، النهاردة يومك يا قمر.',
+  'النهاردة كلامك هيوصل ويأثر، اختاري كلماتك بحب.',
+  'ربنا هيعوضك النهاردة عن تعب فات، خلي قلبك مستعد للفرحة.',
+  'آخر اليوم هيبقى أحلى من أوله، استني الحلو جاي.',
+];
+const LUCKY_COLORS = ['وردي', 'أحمر', 'ذهبي', 'موف', 'أبيض', 'سماوي', 'خوخي', 'فضي'];
+function initHoroscope() {
+  const grid = $('zodiacGrid');
+  if (!grid) return;
+  let picked = -1;
+  try { picked = Number(localStorage.getItem('cinderella_zodiac') ?? -1); } catch { /* ignore */ }
+  const { dayNumber } = todayMessage(new Date());
+  function render() {
+    grid.querySelectorAll('.zodiac-btn').forEach((b, i) => b.classList.toggle('picked', i === picked));
+    if (picked < 0) {
+      $('horoscopeText').textContent = 'اختاري برجك يا سندريلا عشان تعرفي حظك النهاردة 🔮';
+      $('horoscopeMeta').textContent = '';
+      return;
+    }
+    const sign = ZODIAC[picked];
+    const text = HOROSCOPES[(dayNumber + picked * 7) % HOROSCOPES.length];
+    const lucky = ((dayNumber * 3 + picked * 5) % 9) + 1;
+    const color = LUCKY_COLORS[(dayNumber + picked * 3) % LUCKY_COLORS.length];
+    $('horoscopeText').textContent = `${sign.ic} برج ${sign.name}: ${text}`;
+    $('horoscopeMeta').textContent = `رقم حظك النهاردة ${lucky} · لون حظك ${color} ♡`;
+  }
+  ZODIAC.forEach((sign, i) => {
+    const b = document.createElement('button');
+    b.className = 'zodiac-btn';
+    b.innerHTML = `<span class="zodiac-ic">${sign.ic}</span>${sign.name}`;
+    b.onclick = () => {
+      picked = i;
+      try { localStorage.setItem('cinderella_zodiac', String(i)); } catch { /* ignore */ }
+      render();
+    };
+    grid.appendChild(b);
+  });
+  render();
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1260,6 +1335,7 @@ listenPhotos();
 listenUpdates();
 initGarden();
 initMoon();
+initHoroscope();
 initMood();
 initBottle();
 initWish();
