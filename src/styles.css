@@ -377,3 +377,8 @@ footer a { text-decoration: none; }
 .moon-emoji { font-size: 84px; line-height: 1.3; filter: drop-shadow(0 0 26px rgba(253,230,138,0.55)); }
 .moon-name { color: var(--rose); font-size: 18px; font-weight: 700; margin: 2px 0; }
 .moon-dua { color: var(--ink); font-size: 15.5px; line-height: 1.9; margin: 8px 4px 2px; }
+
+.word-garden { display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; padding: 12px 6px 6px; min-height: 64px; border-radius: 16px; background: linear-gradient(180deg, rgba(20,40,24,0.35), rgba(0,0,0,0.18)); border: 1px solid var(--card-border); margin-top: 10px; }
+.word-flower { background: none; border: none; cursor: pointer; line-height: 1.25; padding: 2px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4)); transition: transform 0.25s ease; }
+.word-flower:active { transform: scale(1.25) rotate(-8deg); }
+#wordGardenCount { text-align: center; }

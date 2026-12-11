@@ -46,6 +46,7 @@ function showPanel() {
     loadSectionVisits();
     loadGardenAdmin();
     listenBottleAdmin();
+    listenWordFlowersAdmin();
   }
 }
 
@@ -603,3 +604,39 @@ function loadGardenAdmin() {
   loadGardenList('gratitude', 'gratitudeAdminList', (v) => `🤍 ${v.text || ''}`);
 }
 $('gardenRefreshBtn').addEventListener('click', loadGardenAdmin);
+
+function listenWordFlowersAdmin() {
+  try {
+    onSnapshot(collection(db, 'word_flowers'), (snap) => {
+      const items = [];
+      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+      items.sort((a, b) => {
+        const tOf = (d) => (d.at && d.at.toMillis ? d.at.toMillis() : 0);
+        return tOf(b) - tOf(a);
+      });
+      $('wordFlowerCount').textContent = items.length
+        ? `مزروع ${items.length} وردة في حديقة آلاء.`
+        : 'لسه مفيش ورد مزروع.';
+      const list = $('wordFlowerList');
+      list.innerHTML = '';
+      items.forEach((it) => {
+        const div = document.createElement('div');
+        div.className = 'vip-item';
+        const del = document.createElement('button');
+        del.className = 'btn small danger';
+        del.textContent = 'حذف';
+        del.onclick = () => deleteDoc(doc(db, 'word_flowers', it.id)).catch(() => {});
+        div.append(document.createTextNode('🌸 ' + it.text + ' '), del);
+        list.appendChild(div);
+      });
+    }, () => {});
+  } catch { /* silent */ }
+}
+$('addWordFlowerBtn').addEventListener('click', async () => {
+  const text = $('wordFlowerInput').value.trim();
+  if (!text) return;
+  $('wordFlowerInput').value = '';
+  try {
+    await addDoc(collection(db, 'word_flowers'), { text, at: serverTimestamp() });
+  } catch { /* silent */ }
+});

@@ -1034,6 +1034,44 @@ function initWish() {
   };
 }
 
+
+// --- word garden: every sweet word from Ahmed is a flower she can tap
+const FLOWER_EMOJIS = ['🌸', '🌹', '🌷', '🌻', '🌺', '🌼', '💐', '🪷'];
+function initWordGarden() {
+  const garden = $('wordGarden');
+  if (!garden) return;
+  try {
+    onSnapshot(collection(db, 'word_flowers'), (snap) => {
+      const items = [];
+      snap.forEach((d) => { const t = (d.data().text || '').trim(); if (t) items.push({ text: t, at: d.data().at }); });
+      items.sort((a, b) => {
+        const tOf = (d) => (d.at && d.at.toMillis ? d.at.toMillis() : 0);
+        return tOf(a) - tOf(b);
+      });
+      garden.innerHTML = '';
+      if (!items.length) {
+        garden.innerHTML = '<p class="muted">الحديقة مستنية أول وردة من أحمد 🌸</p>';
+      }
+      items.forEach((it, i) => {
+        const b = document.createElement('button');
+        b.className = 'word-flower';
+        b.textContent = FLOWER_EMOJIS[i % FLOWER_EMOJIS.length];
+        b.style.fontSize = (30 + ((i * 13) % 22)) + 'px';
+        b.setAttribute('aria-label', 'وردة');
+        b.onclick = () => {
+          const el = $('wordFlowerMsg');
+          el.textContent = it.text;
+          el.classList.remove('hidden');
+        };
+        garden.appendChild(b);
+      });
+      $('wordGardenCount').textContent = items.length
+        ? `في الحديقة ${items.length} ${items.length === 1 ? 'وردة' : items.length === 2 ? 'وردتين' : 'وردات'} من أحمد 🌸`
+        : '';
+    }, () => {});
+  } catch { /* silent */ }
+}
+
 // --- gratitude box: a happy thing every day, kept on her device + Firestore
 function gratitudeArchive() {
   try { return JSON.parse(localStorage.getItem('cinderella_gratitude') || '[]'); } catch { return []; }
@@ -1159,6 +1197,7 @@ initMood();
 initBottle();
 initWish();
 initGratitude();
+initWordGarden();
 listenBouquet();
 initThemes(); // Themes section: cached theme paints instantly, Firestore syncs live
 // Deep link from a notification tap: ?view=messages|poems|photos|themes
