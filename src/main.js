@@ -961,8 +961,11 @@ const LUCKY_COLORS = ['وردي', 'أحمر', 'ذهبي', 'موف', 'أبيض', 
 function initHoroscope() {
   const grid = $('zodiacGrid');
   if (!grid) return;
-  let picked = -1;
-  try { picked = Number(localStorage.getItem('cinderella_zodiac') ?? -1); } catch { /* ignore */ }
+  let picked = 2; // Alaa is Gemini (born June 5) — default until she picks
+  try {
+    const saved = localStorage.getItem('cinderella_zodiac');
+    if (saved !== null) picked = Number(saved);
+  } catch { /* ignore */ }
   const { dayNumber } = todayMessage(new Date());
   function render() {
     grid.querySelectorAll('.zodiac-btn').forEach((b, i) => b.classList.toggle('picked', i === picked));
