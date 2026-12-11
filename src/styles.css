@@ -440,3 +440,17 @@ footer a { text-decoration: none; }
 .word-chip:active { transform: scale(0.94); }
 .word-chip.used { opacity: 0.25; pointer-events: none; }
 .word-chip.placed { background: rgba(244,114,182,0.32); }
+
+.welcome-dance { position: absolute; left: 0; right: 0; bottom: 64px; display: flex; justify-content: center; align-items: flex-end; gap: 2px; pointer-events: none; z-index: 2; }
+.dancer { font-size: 44px; line-height: 1; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.55)); }
+.dancer.princess { animation: dancePrincess 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.dancer.prince { animation: dancePrince 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes dancePrincess { 0%, 100% { transform: rotate(-7deg) translateY(0); } 25% { transform: rotate(5deg) translateY(-7px); } 50% { transform: rotate(-4deg) translateY(0) scaleX(-1); } 75% { transform: rotate(6deg) translateY(-7px) scaleX(-1); } }
+@keyframes dancePrince { 0%, 100% { transform: rotate(6deg) translateY(-6px); } 25% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-6px); } 75% { transform: rotate(-6deg) translateY(0); } }
+.dance-heart { position: absolute; bottom: 52px; left: 50%; margin-left: -9px; color: #f9a8d4; font-size: 20px; animation: danceHeart 2.4s ease-in-out infinite; text-shadow: 0 0 12px rgba(249,168,212,0.9); }
+@keyframes danceHeart { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.75; } 50% { transform: translateY(-12px) scale(1.3); opacity: 1; } }
+.dance-note { position: absolute; bottom: 44px; color: rgba(253,230,138,0.95); font-size: 18px; text-shadow: 0 0 10px rgba(253,230,138,0.8); animation: noteFloat 3s ease-in-out infinite; }
+.dance-note.n1 { left: calc(50% - 74px); }
+.dance-note.n2 { left: calc(50% + 58px); animation-delay: 1.4s; }
+@keyframes noteFloat { 0%, 100% { transform: translateY(0) rotate(-8deg); opacity: 0.65; } 50% { transform: translateY(-16px) rotate(10deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dancer, .dance-heart, .dance-note { animation: none; } }
