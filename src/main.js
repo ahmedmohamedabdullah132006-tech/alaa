@@ -890,6 +890,33 @@ async function waterGarden() {
   } catch { /* silent */ }
 }
 
+
+// --- moon tonight: real phase computed from the lunar cycle
+const MOON_PHASES = [
+  { name: 'محاق', ic: '🌑', dua: 'اللهم اجعل بداية الشهر ده بداية خير وبركة عليكي يا آلاء، واكتب لك فيه كل اللي بتتمنيه.' },
+  { name: 'هلال أول الشهر', ic: '🌒', dua: 'ربنا يهل عليكي بالخير والرزق وراحة البال، ويجعل أيامك كلها نور.' },
+  { name: 'تربيع أول', ic: '🌓', dua: 'اللهم نور قلبك وطريقك، واهديكي للي فيه خيرك وسعادتك دايمًا.' },
+  { name: 'أحدب متزايد', ic: '🌔', dua: 'ربنا يكملك فرحتك على خير، ويزيدك من فضله وكرمه يا سندريلا.' },
+  { name: 'بدر', ic: '🌕', dua: 'يا بدر الليالي، ربنا يجعل وشك منور دايمًا زي القمر، ويحفظك من كل شر.' },
+  { name: 'أحدب متناقص', ic: '🌖', dua: 'اللهم اجعل همومك تتناقص زي نور القمر، وفرحتك تزيد كل يوم.' },
+  { name: 'تربيع أخير', ic: '🌗', dua: 'ربنا يريح قلبك ويطمنك، ويكتب لك في اللي جاي أجمل مما فات.' },
+  { name: 'هلال آخر الشهر', ic: '🌘', dua: 'اللهم اختم الشهر ده عليكي بالستر والعافية، وابدأ اللي جاي بالفرحة.' },
+];
+function initMoon() {
+  const emojiEl = $('moonEmoji');
+  if (!emojiEl) return;
+  const SYNODIC = 29.530588853;
+  const EPOCH = Date.UTC(2000, 0, 6, 18, 14); // known new moon
+  const age = (((Date.now() - EPOCH) / 86400000) % SYNODIC + SYNODIC) % SYNODIC;
+  const idx = Math.floor(((age / SYNODIC) * 8) + 0.5) % 8;
+  const phase = MOON_PHASES[idx];
+  const illumination = Math.round(((1 - Math.cos((2 * Math.PI * age) / SYNODIC)) / 2) * 100);
+  emojiEl.textContent = phase.ic;
+  $('moonName').textContent = phase.name;
+  $('moonInfo').textContent = `نور القمر النهاردة ${illumination}٪ · عمره ${Math.floor(age) + 1} ${dayWord(Math.floor(age) + 1)}`;
+  $('moonDua').textContent = phase.dua;
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1127,6 +1154,7 @@ listenPhotos();
 // is logged when the overlay is dismissed.
 listenUpdates();
 initGarden();
+initMoon();
 initMood();
 initBottle();
 initWish();
