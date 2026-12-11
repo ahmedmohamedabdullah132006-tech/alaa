@@ -1259,6 +1259,87 @@ function initTouchStar() {
   requestAnimationFrame(draw);
 }
 
+
+// --- word order game: arrange the words into Ahmed's sentence
+const WORD_SENTENCES = [
+  'انتي أجمل حاجة حصلت في حياتي',
+  'ضحكتك بتنور أيامي كلها يا سندريلا',
+  'قلبي اختارك من أول نظرة',
+  'وجودك جنبي بيخلي الدنيا أخف',
+  'انتي القمر اللي منور ليلي',
+  'كل يوم معاكي عيد يا آلاء',
+  'ربنا يخليكي ليا طول العمر',
+  'عيونك بحر وأنا غرقان فيه',
+  'انتي وردة عمري وفرحة قلبي',
+  'مهما الدنيا تلف هرجع لك',
+  'اسمك محفور في قلبي على طول',
+  'انتي سكينة قلبي وراحة بالي',
+];
+function initWordGame() {
+  const bank = $('wordGameBank');
+  if (!bank) return;
+  const answer = $('wordGameAnswer');
+  let sentence = [];
+  let placed = [];
+  function render() {
+    answer.innerHTML = '';
+    if (!placed.length) {
+      answer.innerHTML = '<span class="muted">دوسي على الكلمات بالترتيب هنا</span>';
+    }
+    placed.forEach((w) => {
+      const b = document.createElement('button');
+      b.className = 'word-chip placed';
+      b.textContent = w;
+      b.onclick = () => {
+        placed.splice(placed.indexOf(w), 1);
+        render();
+      };
+      answer.appendChild(b);
+    });
+    bank.innerHTML = '';
+    shuffled.forEach((w) => {
+      const b = document.createElement('button');
+      b.className = 'word-chip' + (placed.filter((x) => x === w).length >= sentence.filter((x) => x === w).length && placed.includes(w) ? ' used' : '');
+      b.textContent = w;
+      b.onclick = () => {
+        if (placed.length >= sentence.length) return;
+        placed.push(w);
+        render();
+        if (placed.length === sentence.length) {
+          const el = $('wordGameMsg');
+          if (placed.join(' ') === sentence.join(' ')) {
+            el.textContent = 'برافو يا سندريلا 🎉 رتبتيها صح، والجملة دي من قلبي ليكي ♡';
+          } else {
+            el.textContent = 'قربتي يا قمر 🙈 دوسي على الكلمات اللي فوق عشان تشيليها وحاولي تاني.';
+          }
+          el.classList.remove('hidden');
+        }
+      };
+      bank.appendChild(b);
+    });
+  }
+  let shuffled = [];
+  let lastIdx = -1;
+  function newRound() {
+    let idx = Math.floor(Math.random() * WORD_SENTENCES.length);
+    if (idx === lastIdx) idx = (idx + 1) % WORD_SENTENCES.length;
+    lastIdx = idx;
+    sentence = WORD_SENTENCES[idx].split(' ');
+    shuffled = [...sentence];
+    do {
+      for (let i = shuffled.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+    } while (shuffled.join(' ') === sentence.join(' '));
+    placed = [];
+    $('wordGameMsg').classList.add('hidden');
+    render();
+  }
+  $('wordGameNext').onclick = newRound;
+  newRound();
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1673,6 +1754,7 @@ initMirror();
 initPuzzle();
 initPhotoTree();
 initTouchStar();
+initWordGame();
 initMood();
 initBottle();
 initWish();

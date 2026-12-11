@@ -433,3 +433,10 @@ footer a { text-decoration: none; }
 .moon-emoji.wink { animation: moonWink 0.55s ease-in-out; }
 @keyframes moonWink { 0%, 100% { transform: scaleY(1) rotate(0deg); } 40% { transform: scaleY(0.72) rotate(-6deg); } 70% { transform: scaleY(1.06) rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { .moon-emoji.wink { animation: none; } }
+
+.word-game-answer { min-height: 52px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; padding: 10px; border: 1.5px dashed var(--card-border); border-radius: 16px; margin-top: 10px; background: rgba(0,0,0,0.18); }
+.word-game-bank { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+.word-chip { background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.55); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.word-chip:active { transform: scale(0.94); }
+.word-chip.used { opacity: 0.25; pointer-events: none; }
+.word-chip.placed { background: rgba(244,114,182,0.32); }
