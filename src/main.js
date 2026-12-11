@@ -1217,6 +1217,27 @@ function initWish() {
 
 
 
+
+// --- Alaa's star: named after her, shines brighter every day she visits
+function initAlaaStar() {
+  const star = $('alaaStar');
+  if (!star) return;
+  function shine(total) {
+    const level = Math.min(total || 0, 60);
+    star.style.fontSize = (54 + level * 1.4) + 'px';
+    star.style.filter = `drop-shadow(0 0 ${14 + level}px rgba(253,230,138,${0.45 + Math.min(level, 40) / 80}))`;
+    $('alaaStarText').textContent = total
+      ? `نجمة آلاء لمعت ${total} ${total === 1 ? 'مرة' : total === 2 ? 'مرتين' : 'مرات'}، وكل ما تدخلي تلمع أكتر ♡`
+      : 'نجمة متسمية باسمك في سما التطبيق، وبتلمع أكتر كل ما تدخلي ♡';
+  }
+  shine(0);
+  try {
+    onSnapshot(doc(db, 'garden', 'state'), (snap) => {
+      shine(snap.exists() ? (snap.data().total || 0) : 0);
+    }, () => {});
+  } catch { /* silent */ }
+}
+
 // --- her name written in stars: sample the letters, light them as stars
 function initNameStars() {
   const canvas = $('nameStars');
@@ -1481,6 +1502,7 @@ initWish();
 initGratitude();
 initWordGarden();
 initNameStars();
+initAlaaStar();
 listenBouquet();
 initThemes(); // Themes section: cached theme paints instantly, Firestore syncs live
 // Deep link from a notification tap: ?view=messages|poems|photos|themes

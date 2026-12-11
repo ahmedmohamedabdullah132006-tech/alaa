@@ -400,3 +400,8 @@ footer a { text-decoration: none; }
 .puzzle-tile { aspect-ratio: 1; border: 2px solid transparent; border-radius: 10px; cursor: pointer; padding: 0; background-repeat: no-repeat; transition: transform 0.2s ease, border-color 0.2s ease; }
 .puzzle-tile.picked { border-color: var(--rose); transform: scale(0.94); }
 .puzzle.done .puzzle-tile { border-color: rgba(var(--accent-rgb), 0.7); cursor: default; }
+
+.alaa-star-card { text-align: center; background: linear-gradient(180deg, rgba(8,5,24,0.65), var(--card)); }
+.alaa-star { line-height: 1.4; transition: font-size 0.6s ease, filter 0.6s ease; animation: starPulse 2.6s ease-in-out infinite; }
+@keyframes starPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .alaa-star { animation: none; } }
