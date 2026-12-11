@@ -1182,6 +1182,69 @@ function initPhotoTree() {
   } catch { /* silent */ }
 }
 
+
+// --- a star that follows her finger and leaves a trail of light
+function initTouchStar() {
+  const canvas = $('touchStar');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const bgStars = Array.from({ length: 80 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: 0.5 + Math.random() * 1.2, phase: Math.random() * Math.PI * 2,
+  }));
+  let star = { x: W / 2, y: H / 2 };
+  let target = { x: W / 2, y: H / 2 };
+  let trail = [];
+  function toCanvas(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * W,
+      y: ((e.clientY - rect.top) / rect.height) * H,
+    };
+  }
+  canvas.addEventListener('pointermove', (e) => { target = toCanvas(e); });
+  canvas.addEventListener('pointerdown', (e) => { target = toCanvas(e); });
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    bgStars.forEach((st) => {
+      ctx.globalAlpha = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(t / 900 + st.phase));
+      ctx.fillStyle = '#e9d5ff';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    star.x += (target.x - star.x) * 0.12;
+    star.y += (target.y - star.y) * 0.12;
+    trail.push({ x: star.x, y: star.y, life: 1 });
+    if (trail.length > 42) trail.shift();
+    trail.forEach((pt) => {
+      pt.life -= 0.022;
+      if (pt.life <= 0) return;
+      ctx.globalAlpha = pt.life * 0.8;
+      ctx.fillStyle = '#fde68a';
+      ctx.shadowColor = 'rgba(253,230,138,0.95)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 1 + pt.life * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    trail = trail.filter((pt) => pt.life > 0);
+    ctx.globalAlpha = 1;
+    ctx.font = '34px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(253,230,138,1)';
+    ctx.shadowBlur = 22;
+    ctx.fillText('⭐', star.x, star.y);
+    ctx.shadowBlur = 0;
+    if (!reduced) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1595,6 +1658,7 @@ initHoroscope();
 initMirror();
 initPuzzle();
 initPhotoTree();
+initTouchStar();
 initMood();
 initBottle();
 initWish();
