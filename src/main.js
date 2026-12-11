@@ -1098,6 +1098,52 @@ function initPuzzle() {
   shuffle();
 }
 
+
+// --- photo tree: every leaf is one of her photos
+function initPhotoTree() {
+  const tree = $('photoTree');
+  if (!tree) return;
+  try {
+    onSnapshot(collection(db, 'photos'), (snap) => {
+      const items = [];
+      snap.forEach((d) => {
+        const data = d.data();
+        const src = data.url || data.imageData;
+        if (src) items.push({ src, at: data.at || data.createdAt });
+      });
+      items.sort((a, b) => {
+        const tOf = (d) => (d.at && d.at.toMillis ? d.at.toMillis() : 0);
+        return tOf(a) - tOf(b);
+      });
+      const leaves = items.slice(0, 14);
+      tree.innerHTML = '';
+      if (!leaves.length) {
+        tree.innerHTML = '<p class="muted" style="text-align:center;padding-top:120px">الشجرة مستنية أول صورة 🌳</p>';
+      }
+      leaves.forEach((it, i) => {
+        const angle = (i / Math.max(leaves.length, 1)) * Math.PI * 2;
+        const ring = i % 3;
+        const rx = 26 + ring * 13;
+        const ry = 30 + ring * 10;
+        const size = 58 - ring * 8;
+        const leaf = document.createElement('div');
+        leaf.className = 'tree-leaf';
+        leaf.style.width = size + 'px';
+        leaf.style.height = size + 'px';
+        leaf.style.left = `calc(${50 + Math.cos(angle) * rx}% - ${size / 2}px)`;
+        leaf.style.top = `calc(${38 + Math.sin(angle) * ry}% - ${size / 2}px)`;
+        leaf.style.backgroundImage = `url("${it.src}")`;
+        leaf.style.animationDelay = (i * 0.35) + 's';
+        leaf.style.zIndex = String(10 - ring);
+        tree.appendChild(leaf);
+      });
+      $('photoTreeCount').textContent = items.length
+        ? `في الشجرة ${items.length} ${items.length === 1 ? 'صورة' : items.length === 2 ? 'صورتين' : 'صور'} وبتكبر مع كل صورة جديدة 🌳`
+        : '';
+    }, () => {});
+  } catch { /* silent */ }
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1496,6 +1542,7 @@ initMoon();
 initHoroscope();
 initMirror();
 initPuzzle();
+initPhotoTree();
 initMood();
 initBottle();
 initWish();
