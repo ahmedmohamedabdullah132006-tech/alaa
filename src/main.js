@@ -680,6 +680,7 @@ $('updateBannerClose').addEventListener('click', (e) => {
 // button toggles it; muting is remembered per device.
 let entryAudio = null;
 let entryMusicBtn = null;
+let entryMusicStarted = false;
 function updateMusicBtn() {
   if (!entryMusicBtn) return;
   const playing = entryAudio && !entryAudio.paused;
@@ -700,6 +701,7 @@ function startEntryMusic() {
       entryMusicBtn.id = 'musicToggleBtn';
       entryMusicBtn.type = 'button';
       entryMusicBtn.addEventListener('click', () => {
+        entryMusicStarted = true;
         if (!entryAudio) return;
         if (entryAudio.paused) {
           entryAudio.volume = 1;
@@ -718,6 +720,7 @@ function startEntryMusic() {
     if (!muted && entryAudio.paused) {
       entryAudio.volume = 0;
       entryAudio.play().then(() => {
+        entryMusicStarted = true;
         const fade = setInterval(() => {
           entryAudio.volume = Math.min(1, entryAudio.volume + 0.05);
           if (entryAudio.volume >= 1) clearInterval(fade);
@@ -726,6 +729,14 @@ function startEntryMusic() {
     }
   } catch { /* silent */ }
 }
+
+// Try to start the song as soon as the app opens. Browsers and the
+// Android WebView usually block sound before the first tap, so also
+// start it on the first tap anywhere on the screen.
+startEntryMusic();
+document.addEventListener('pointerdown', (e) => {
+  if (!entryMusicStarted && e.target !== entryMusicBtn) startEntryMusic();
+}, { passive: true });
 
 // ---------- welcome screen ----------
 // Full-screen overlay shown on every app load, before the main page.
