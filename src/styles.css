@@ -454,3 +454,7 @@ footer a { text-decoration: none; }
 .dance-note.n2 { left: calc(50% + 58px); animation-delay: 1.4s; }
 @keyframes noteFloat { 0%, 100% { transform: translateY(0) rotate(-8deg); opacity: 0.65; } 50% { transform: translateY(-16px) rotate(10deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dancer, .dance-heart, .dance-note { animation: none; } }
+
+.dance-couple { width: 148px; height: auto; filter: drop-shadow(0 10px 22px rgba(0,0,0,0.6)); animation: coupleDance 3.2s ease-in-out infinite; transform-origin: 50% 92%; }
+@keyframes coupleDance { 0%, 100% { transform: translateX(-26px) rotate(-3deg); } 25% { transform: translateX(0) translateY(-6px) rotate(0deg); } 50% { transform: translateX(26px) rotate(3deg); } 75% { transform: translateX(0) translateY(-6px) rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { .dance-couple { animation: none; } }
