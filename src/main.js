@@ -1534,17 +1534,24 @@ function listenBouquet() {
   } catch { /* silent */ }
 }
 
-// --- daily welcome photo: rotates through the Photos section at midnight
+// --- welcome photo: new photo fixed until 2026-12-13, then rotates
+// through the Photos section every 12 hours (Ahmed's request 2026-12-12)
+const WELCOME_ROTATE_FROM = '2026-12-13';
+function welcomeSlot() {
+  const start = Date.parse(WELCOME_ROTATE_FROM + 'T00:00:00+02:00');
+  return Math.floor((Date.now() - start) / (12 * 60 * 60 * 1000));
+}
 function updateWelcomePhoto() {
   if (!welcomeOverlay || !photosCache.length) return;
+  if (cairoDayKey() < WELCOME_ROTATE_FROM) return; // keep the new welcome-bg.jpg
   const tOf = (p) => {
     const t = p.at || p.createdAt;
     return t && t.toMillis ? t.toMillis() : 0;
   };
   const sorted = photosCache.filter((p) => photoSrc(p)).sort((a, b) => tOf(a) - tOf(b));
   if (!sorted.length) return;
-  const { dayNumber } = todayMessage(new Date());
-  const src = photoSrc(sorted[(dayNumber - 1) % sorted.length]);
+  const slot = Math.max(welcomeSlot(), 0);
+  const src = photoSrc(sorted[slot % sorted.length]);
   if (!src) return;
   welcomeOverlay.style.backgroundImage =
     'radial-gradient(ellipse 90% 60% at 50% 110%, rgba(var(--glow-c), 0.20), transparent 60%),' +
@@ -1554,14 +1561,20 @@ function updateWelcomePhoto() {
   welcomeOverlay.style.backgroundPosition = 'center, center, center 30%';
   welcomeOverlay.style.backgroundRepeat = 'no-repeat';
 }
-// Cairo-midnight rollover while the app stays open: new photo + new message.
+// Rollover while the app stays open: new message at Cairo midnight,
+// welcome photo every 12 hours from 2026-12-13.
 let lastCairoDay = cairoDayKey();
+let lastWelcomeSlot = welcomeSlot();
 setInterval(() => {
   const now = cairoDayKey();
+  const slot = welcomeSlot();
   if (now !== lastCairoDay) {
     lastCairoDay = now;
-    updateWelcomePhoto();
     renderToday();
+  }
+  if (slot !== lastWelcomeSlot) {
+    lastWelcomeSlot = slot;
+    updateWelcomePhoto();
   }
 }, 60000);
 
