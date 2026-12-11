@@ -995,6 +995,48 @@ function initHoroscope() {
   render();
 }
 
+
+// --- mirror of sweet words: a new compliment every tap
+const COMPLIMENTS = [
+  'المراية بتقول: النهاردة شكلك أحلى من امبارح، وده صعب أصلًا.',
+  'عيونك النهاردة فيها لمعة تخطف القلب يا آلاء.',
+  'ضحكتك دي أحلى حاجة في اليوم كله، خليها على طول.',
+  'وشك منور زي القمر، والمراية شاهدة.',
+  'انتي النهاردة سندريلا بجد، مش بس اسم التطبيق.',
+  'شعرك وحجابك وكل تفاصيلك حلوين أوي النهاردة.',
+  'المراية بتسأل: هو في حد أجمل منك؟ والإجابة لأ.',
+  'ابتسامتك دي دوا لأي حد يشوفها.',
+  'النهاردة طلتك تخلي الدنيا أخف وأجمل.',
+  'انتي مش بس حلوة، انتي راحة وسكينة.',
+  'المراية شايفة قلبك قبل شكلك، وقلبك أجمل.',
+  'كل يوم بتزيدي جمال، المراية تعبت من العد.',
+  'نظرتك النهاردة فيها دلع الدنيا كله.',
+  'انتي أجمل وردة في الحديقة دي كلها.',
+  'وجودك بيخلي المكان أحلى، دي حقيقة مش مجاملة.',
+  'المراية بتقولك: احمدي ربنا على الجمال ده، واحنا بنحمده عليكي.',
+  'خدودك وردي وروحك أخف من النسيم النهاردة.',
+  'انتي الحلوة اللي الكلام الحلو اتعمل عشانها.',
+  'لو الجمال ليه عنوان، عنوانه آلاء ورد.',
+  'النهاردة شكلك يفتح النفس على الحياة.',
+  'عيونك بحر، واللي يبص فيهم يغرق وهو مبسوط.',
+  'انتي نجمة، والمراية مجرد بتعكس نورك.',
+  'كل تفصيلة فيكي حلوة، حتى سكوتك حلو.',
+  'المراية بتختم: انتي أحلى صدفة في حياة أحمد.',
+];
+function initMirror() {
+  const btn = $('mirrorBtn');
+  if (!btn) return;
+  let last = -1;
+  btn.onclick = () => {
+    let i = Math.floor(Math.random() * COMPLIMENTS.length);
+    if (i === last) i = (i + 1) % COMPLIMENTS.length;
+    last = i;
+    const el = $('mirrorMsg');
+    el.textContent = COMPLIMENTS[i];
+    el.classList.remove('hidden');
+  };
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1154,8 +1196,39 @@ function initNameStars() {
   }));
   const ctx = canvas.getContext('2d');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let meteor = null;
+  let nextMeteor = performance.now() + 1200;
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
+    if (!reduced && !meteor && t > nextMeteor) {
+      meteor = { x: W * (0.55 + Math.random() * 0.4), y: 20 + Math.random() * 70, start: t };
+    }
+    if (meteor) {
+      const p = (t - meteor.start) / 1100;
+      if (p >= 1) { meteor = null; nextMeteor = t + 3500 + Math.random() * 4000; }
+      else {
+        const hx = meteor.x - p * 340;
+        const hy = meteor.y + p * 150;
+        const grad = ctx.createLinearGradient(hx, hy, hx + 110, hy - 48);
+        grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+        grad.addColorStop(1, 'rgba(253,230,138,0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(hx + 110, hy - 48);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(255,255,255,0.95)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
     bgStars.forEach((st) => {
       ctx.globalAlpha = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(t / 900 + st.phase));
       ctx.fillStyle = '#e9d5ff';
@@ -1339,6 +1412,7 @@ listenUpdates();
 initGarden();
 initMoon();
 initHoroscope();
+initMirror();
 initMood();
 initBottle();
 initWish();

@@ -390,3 +390,8 @@ footer a { text-decoration: none; }
 .zodiac-btn .zodiac-ic { display: block; font-size: 20px; }
 .zodiac-btn.picked { border-color: rgba(var(--accent-rgb), 0.8); background: rgba(var(--accent-rgb), 0.18); color: var(--rose); font-weight: 700; }
 .horoscope-text { color: var(--ink); font-size: 16px; line-height: 1.95; text-align: center; margin: 14px 4px 4px; }
+
+.mirror-card { text-align: center; }
+.mirror { font-size: 84px; background: none; border: none; cursor: pointer; line-height: 1.3; filter: drop-shadow(0 0 22px rgba(249,168,212,0.5)); transition: transform 0.3s ease; }
+.mirror:active { transform: scale(1.12) rotate(-4deg); }
+.mirror-msg { color: var(--rose); font-size: 17px; font-weight: 700; line-height: 1.9; margin: 8px 4px 2px; }
