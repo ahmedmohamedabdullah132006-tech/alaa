@@ -891,6 +891,29 @@ async function waterGarden() {
 }
 
 
+
+// --- Alaa's rose: a rose named after her, blooming more every visit day
+function initNamedRose() {
+  const rose = $('namedRose');
+  if (!rose) return;
+  function bloom(total) {
+    const t = total || 0;
+    const stage = t <= 0 ? '🌱' : t === 1 ? '🌿' : t === 2 ? '🌷' : '🌹';
+    rose.textContent = stage;
+    rose.style.fontSize = (56 + Math.min(t, 50) * 1.2) + 'px';
+    rose.style.filter = `drop-shadow(0 0 ${12 + Math.min(t, 40)}px rgba(244,114,182,0.55))`;
+    $('namedRoseText').textContent = t
+      ? `وردة آلاء اتفتحت ${t} ${t === 1 ? 'مرة' : t === 2 ? 'مرتين' : 'مرات'}، وكل يوم تدخلي فيه تكبر أكتر 🌹`
+      : 'وردة متسمية باسمك، بتتفتح أكتر كل يوم تدخلي فيه ♡';
+  }
+  bloom(0);
+  try {
+    onSnapshot(doc(db, 'garden', 'state'), (snap) => {
+      bloom(snap.exists() ? (snap.data().total || 0) : 0);
+    }, () => {});
+  } catch { /* silent */ }
+}
+
 // --- moon tonight: real phase computed from the lunar cycle
 const MOON_PHASES = [
   { name: 'محاق', ic: '🌑', dua: 'اللهم اجعل بداية الشهر ده بداية خير وبركة عليكي يا آلاء، واكتب لك فيه كل اللي بتتمنيه.' },
@@ -915,6 +938,21 @@ function initMoon() {
   $('moonName').textContent = phase.name;
   $('moonInfo').textContent = `نور القمر النهاردة ${illumination}٪ · عمره ${Math.floor(age) + 1} ${dayWord(Math.floor(age) + 1)}`;
   $('moonDua').textContent = phase.dua;
+  const says = [
+    'القمر بيقولك: أنا لسه صغير، بس نورك سابقني يا آلاء 🌙',
+    'القمر بيقولك: هلالي شبه ابتسامتك النهاردة يا سندريلا 🌙',
+    'القمر بيقولك: نصي منور ونصك انتي منور الدنيا كلها 🌙',
+    'القمر بيقولك: قربت أكمل، وانتي كاملة من زمان يا قمر 🌙',
+    'القمر بيقولك: النهاردة أنا بدر، بس انتي أحلى مني يا آلاء 🌕',
+    'القمر بيقولك: نوري بيقل ونورك بيزيد كل يوم 🌙',
+    'القمر بيقولك: حتى وأنا نص، شايفك كاملة الجمال 🌙',
+    'القمر بيقولك: هختفي شوية، بس انتي عمرك ما تختفي من القلب 🌙',
+  ];
+  const saysEl = $('moonSays');
+  if (saysEl) {
+    saysEl.textContent = says[idx];
+    saysEl.classList.remove('hidden');
+  }
 }
 
 
@@ -1539,6 +1577,7 @@ listenPhotos();
 listenUpdates();
 initGarden();
 initMoon();
+initNamedRose();
 initHoroscope();
 initMirror();
 initPuzzle();

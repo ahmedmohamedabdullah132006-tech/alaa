@@ -412,3 +412,8 @@ footer a { text-decoration: none; }
 .tree-leaf { position: absolute; border-radius: 50%; border: 3px solid rgba(134,239,172,0.75); background-size: cover; background-position: center; box-shadow: 0 6px 16px rgba(0,0,0,0.45); animation: leafSway 4s ease-in-out infinite; }
 @keyframes leafSway { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .tree-leaf { animation: none; } }
+
+.moon-says { color: var(--rose); font-size: 15.5px; font-weight: 700; line-height: 1.9; margin: 10px 4px 2px; }
+.named-rose-card { text-align: center; }
+.named-rose { line-height: 1.4; transition: font-size 0.6s ease, filter 0.6s ease; animation: starPulse 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .named-rose { animation: none; } }
