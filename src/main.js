@@ -1037,6 +1037,67 @@ function initMirror() {
   };
 }
 
+
+// --- puzzle of her photo: tap two tiles to swap, complete the picture
+function initPuzzle() {
+  const board = $('puzzle');
+  if (!board) return;
+  const N = 3;
+  let order = [];
+  let picked = -1;
+  let moves = 0;
+  const msgs = [
+    'برافو يا سندريلا 🎉 ركبتي الصورة، وقلبي متركب عليكي من زمان ♡',
+    'كملتيها يا قمر 🌙 زي ما انتي مكملة أيامي.',
+    'أجمل صورة لأجمل واحدة، وخلصتيها بسرعة كمان ♡',
+  ];
+  function render() {
+    board.innerHTML = '';
+    order.forEach((tile, pos) => {
+      const b = document.createElement('button');
+      b.className = 'puzzle-tile' + (pos === picked ? ' picked' : '');
+      const col = tile % N;
+      const row = Math.floor(tile / N);
+      b.style.backgroundImage = "url('./welcome-bg.jpg')";
+      b.style.backgroundSize = '300% 300%';
+      b.style.backgroundPosition = `${(col / (N - 1)) * 100}% ${(row / (N - 1)) * 100}%`;
+      b.setAttribute('aria-label', 'قطعة بازل');
+      b.onclick = () => {
+        if (board.classList.contains('done')) return;
+        if (picked === -1) { picked = pos; render(); return; }
+        if (picked === pos) { picked = -1; render(); return; }
+        [order[picked], order[pos]] = [order[pos], order[picked]];
+        picked = -1;
+        moves += 1;
+        render();
+        if (order.every((t, i) => t === i)) {
+          board.classList.add('done');
+          const el = $('puzzleMsg');
+          el.textContent = msgs[Math.floor(Math.random() * msgs.length)] + ` (في ${moves} حركة)`;
+          el.classList.remove('hidden');
+        }
+      };
+      board.appendChild(b);
+    });
+  }
+  function shuffle() {
+    order = Array.from({ length: N * N }, (_, i) => i);
+    do {
+      for (let i = order.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+    } while (order.every((t, i) => t === i));
+    picked = -1;
+    moves = 0;
+    board.classList.remove('done');
+    $('puzzleMsg').classList.add('hidden');
+    render();
+  }
+  $('puzzleShuffle').onclick = shuffle;
+  shuffle();
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1413,6 +1474,7 @@ initGarden();
 initMoon();
 initHoroscope();
 initMirror();
+initPuzzle();
 initMood();
 initBottle();
 initWish();
