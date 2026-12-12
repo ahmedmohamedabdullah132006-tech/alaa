@@ -1340,6 +1340,17 @@ function initWordGame() {
   newRound();
 }
 
+
+// --- app age counter: days since the app was made for her (2026-12-08)
+function initAppAge() {
+  const el = $('appAgeText');
+  if (!el) return;
+  const start = new Date('2026-12-08T00:00:00+02:00');
+  const nowCairo = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
+  const days = Math.floor((nowCairo - start) / 86400000) + 1;
+  el.textContent = 'التطبيق ده معمول عشانك من ' + days + ' أيام ♡ وكل يوم بيكبر بحبك';
+}
+
 // --- mood of the day (a sad mood notifies Ahmed via the sender poll)
 const MOODS = [
   { v: 'love', ic: '😍', label: 'مبسوطة أوي', reply: 'يا رب دايمًا مبسوطة كده ♡' },
@@ -1755,6 +1766,7 @@ initPuzzle();
 initPhotoTree();
 initTouchStar();
 initWordGame();
+initAppAge();
 initMood();
 initBottle();
 initWish();
