@@ -1708,7 +1708,7 @@ function listenBouquet() {
 const WELCOME_ROTATE_FROM = '2026-12-13';
 function welcomeSlot() {
   const start = Date.parse(WELCOME_ROTATE_FROM + 'T00:00:00+02:00');
-  return Math.floor((Date.now() - start) / 86400000);
+  return Math.floor((Date.now() - start - 43200000) / 86400000); // changes daily at 12 noon Cairo
 }
 function updateWelcomePhoto() {
   if (!welcomeOverlay || !photosCache.length) return;
