@@ -162,37 +162,42 @@ function resolveReadButton() {
   }
 }
 
+// Both read boxes are always visible (Ahmed 2026-12-14): his on top,
+// Alaa's under it. Each person taps only their own box; a green check
+// appears next to a box once that person registered today's read, and
+// the other person sees it live via read_status/{date}.
+let readStatus = { ahmed: false, alaa: false };
+let readStatusUnsub = null;
+function listenReadStatus() {
+  try {
+    if (readStatusUnsub) readStatusUnsub();
+    readStatusUnsub = onSnapshot(doc(db, 'read_status', cairoDateString()), (snap) => {
+      const d = snap.exists() ? snap.data() : {};
+      readStatus = { ahmed: !!d.ahmed, alaa: !!d.alaa };
+      updateReadButton();
+    }, () => {});
+  } catch { /* ignore */ }
+}
 function updateReadButton() {
   const btn = $('markReadBtn');
-  const done = $('readDoneMsg');
   const btnAhmed = $('markReadAhmedBtn');
-  const doneAhmed = $('readDoneAhmedMsg');
-  if (!btn || !done || !btnAhmed || !doneAhmed) return;
-  // Still deciding who the visitor is: NEITHER button is shown.
-  if (!readButtonResolved) {
-    btn.classList.add('hidden');
-    done.classList.add('hidden');
-    btnAhmed.classList.add('hidden');
-    doneAhmed.classList.add('hidden');
-    return;
-  }
-  if (readButtonAdmin) {
-    // Ahmed's own button only — Alaa's stays hidden.
-    let recorded = false;
-    try { recorded = !!localStorage.getItem(readKeyAhmedFor(cairoDateString())); } catch { /* ignore */ }
-    btnAhmed.classList.toggle('hidden', recorded);
-    doneAhmed.classList.toggle('hidden', !recorded);
-    btn.classList.add('hidden');
-    done.classList.add('hidden');
-    return;
-  }
-  // Alaa's button only — Ahmed's stays hidden.
-  let recorded = false;
-  try { recorded = !!localStorage.getItem(readKeyFor(cairoDateString())); } catch { /* ignore */ }
-  btn.classList.toggle('hidden', recorded);
-  done.classList.toggle('hidden', !recorded);
-  btnAhmed.classList.add('hidden');
-  doneAhmed.classList.add('hidden');
+  const checkAlaa = $('readCheckAlaa');
+  const checkAhmed = $('readCheckAhmed');
+  if (!btn || !btnAhmed) return;
+  let localAlaa = false; let localAhmed = false;
+  try {
+    localAlaa = !!localStorage.getItem(readKeyFor(cairoDateString()));
+    localAhmed = !!localStorage.getItem(readKeyAhmedFor(cairoDateString()));
+  } catch { /* ignore */ }
+  const alaaDone = readStatus.alaa || localAlaa;
+  const ahmedDone = readStatus.ahmed || localAhmed;
+  if (checkAlaa) checkAlaa.classList.toggle('hidden', !alaaDone);
+  if (checkAhmed) checkAhmed.classList.toggle('hidden', !ahmedDone);
+  // Own box tappable until done; the other person's box is display-only.
+  btn.disabled = !readButtonResolved || readButtonAdmin || alaaDone;
+  btnAhmed.disabled = !readButtonResolved || !readButtonAdmin || ahmedDone;
+  btn.textContent = alaaDone ? 'آلاء سجّلت القراءة ♡' : 'آلاء سجّلي قراءتك';
+  btnAhmed.textContent = ahmedDone ? 'أحمد سجّل القراءة ♡' : 'أحمد سجّل القراءة';
 }
 
 $('markReadBtn').addEventListener('click', async () => {
@@ -207,6 +212,9 @@ $('markReadBtn').addEventListener('click', async () => {
     await addDoc(collection(db, 'message_reads'), {
       at: serverTimestamp(), day: dayNumber, date: dateStr, who: 'alaa',
     });
+    await setDoc(doc(db, 'read_status', dateStr),
+      { alaa: true, alaaAt: serverTimestamp(), date: dateStr }, { merge: true });
+    readStatus.alaa = true;
     try { localStorage.setItem(readKeyFor(dateStr), '1'); } catch { /* ignore */ }
   } catch { /* silent — rules may block until they are opened for message_reads */ }
   updateReadButton();
@@ -225,6 +233,9 @@ $('markReadAhmedBtn').addEventListener('click', async () => {
     await addDoc(collection(db, 'message_reads'), {
       at: serverTimestamp(), day: dayNumber, date: dateStr, who: 'ahmed',
     });
+    await setDoc(doc(db, 'read_status', dateStr),
+      { ahmed: true, ahmedAt: serverTimestamp(), date: dateStr }, { merge: true });
+    readStatus.ahmed = true;
     try { localStorage.setItem(readKeyAhmedFor(dateStr), '1'); } catch { /* ignore */ }
   } catch { /* silent — rules may block until they are opened for message_reads */ }
   updateReadButton();
@@ -1758,6 +1769,9 @@ setInterval(() => {
   if (now !== lastCairoDay) {
     lastCairoDay = now;
     renderToday();
+    readStatus = { ahmed: false, alaa: false };
+    listenReadStatus();
+    updateReadButton();
   }
   if (slot !== lastWelcomeSlot) {
     lastWelcomeSlot = slot;
@@ -1769,6 +1783,8 @@ setInterval(() => {
 // ---------- boot ----------
 renderToday();
 resolveReadButton(); // start the admin check for the read-receipt button
+listenReadStatus();
+updateReadButton();
 listenDailyMessages();
 listenPoems();
 listenPhotos();

@@ -267,6 +267,10 @@ footer { text-align: center; color: var(--footer); font-size: 12px; padding: 14p
 .section-visit-title { margin: 0 0 4px; font-size: 16px; color: var(--rose); }
 .section-visit-count { color: var(--accent); font-size: 13px; font-weight: 700; }
 /* read receipt button under the daily message */
+.read-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.read-row .read-btn { flex: 1; }
+.read-check { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #2ecc71; color: #fff; font-weight: 900; font-size: 18px; box-shadow: 0 0 12px rgba(46,204,113,.7); }
+.read-btn:disabled { opacity: .75; }
 .read-btn { width: 100%; background: linear-gradient(135deg, rgba(var(--glow-a), 0.35), rgba(var(--glow-c), 0.35)); border: 1px solid rgba(var(--accent-rgb), 0.55); }
 .read-done { color: var(--accent); font-size: 15px; font-weight: 700; margin: 10px 0 0; }
 /* welcome screen — full-screen overlay shown before the main page */
