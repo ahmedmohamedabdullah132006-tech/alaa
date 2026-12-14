@@ -703,7 +703,7 @@ function updateMusicBtn() {
 function startEntryMusic() {
   try {
     if (!entryAudio) {
-      entryAudio = new Audio(import.meta.env.BASE_URL + 'audio/entry.mp3');
+      entryAudio = new Audio(import.meta.env.BASE_URL + 'audio/entry.mp3?v=20261214b');
       entryAudio.preload = 'auto';
       entryAudio.addEventListener('play', updateMusicBtn);
       entryAudio.addEventListener('pause', updateMusicBtn);
