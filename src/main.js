@@ -1734,7 +1734,7 @@ function listenBouquet() {
 
 // --- welcome photo: new photo fixed until 2026-12-13, then rotates
 // through the Photos section every 12 hours (Ahmed's request 2026-12-12)
-const WELCOME_ROTATE_FROM = '2026-12-13';
+const WELCOME_ROTATE_FROM = '2026-12-12'; // shifted 2026-12-14 so welcome+puzzle move to next photo now
 function welcomeSlot() {
   const start = Date.parse(WELCOME_ROTATE_FROM + 'T00:00:00+02:00');
   return Math.floor((Date.now() - start - 43200000) / 86400000); // changes daily at 12 noon Cairo
