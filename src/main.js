@@ -342,6 +342,7 @@ function listenPhotos() {
       });
       renderPhotos();
       updateWelcomePhoto();
+      if (window.__puzzleRefresh) window.__puzzleRefresh();
     }, () => renderPhotos());
   } catch {
     renderPhotos();
@@ -1091,6 +1092,16 @@ function initMirror() {
 
 
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
+// photo changes daily at 12 noon Cairo, like Mahra (Ahmed, 2026-12-14)
+let puzzleSrc = './welcome-bg.jpg';
+let puzzleDay = '';
+function dailyPuzzleSrc() {
+  const tOf = (p) => { const t = p.at || p.createdAt; return t && t.toMillis ? t.toMillis() : 0; };
+  const sorted = photosCache.filter((p) => photoSrc(p)).sort((a, b) => tOf(a) - tOf(b));
+  if (!sorted.length) return './welcome-bg.jpg';
+  const slot = Math.max(welcomeSlot(), 0);
+  return photoSrc(sorted[slot % sorted.length]) || './welcome-bg.jpg';
+}
 function initPuzzle() {
   const board = $('puzzle');
   if (!board) return;
@@ -1110,7 +1121,7 @@ function initPuzzle() {
       b.className = 'puzzle-tile' + (pos === picked ? ' picked' : '');
       const col = tile % N;
       const row = Math.floor(tile / N);
-      b.style.backgroundImage = "url('./welcome-bg.jpg')";
+      b.style.backgroundImage = `url("${puzzleSrc}")`;
       b.style.backgroundSize = '300% 300%';
       b.style.backgroundPosition = `${(col / (N - 1)) * 100}% ${(row / (N - 1)) * 100}%`;
       b.setAttribute('aria-label', 'قطعة بازل');
@@ -1147,6 +1158,13 @@ function initPuzzle() {
     render();
   }
   $('puzzleShuffle').onclick = shuffle;
+  window.__puzzleRefresh = () => {
+    const src = dailyPuzzleSrc();
+    const day = String(welcomeSlot());
+    if (src !== puzzleSrc || day !== puzzleDay) { puzzleSrc = src; puzzleDay = day; shuffle(); }
+  };
+  puzzleSrc = dailyPuzzleSrc();
+  puzzleDay = String(welcomeSlot());
   shuffle();
 }
 
@@ -1744,6 +1762,7 @@ setInterval(() => {
   if (slot !== lastWelcomeSlot) {
     lastWelcomeSlot = slot;
     updateWelcomePhoto();
+    if (window.__puzzleRefresh) window.__puzzleRefresh();
   }
 }, 60000);
 
