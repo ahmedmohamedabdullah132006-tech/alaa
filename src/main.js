@@ -1102,6 +1102,57 @@ function initMirror() {
 }
 
 
+// --- fog mirror: wipe the fog to reveal her name + a sweet line
+function initFogMirror() {
+  const canvas = $('fogCanvas');
+  if (!canvas) return;
+  const lines = [
+    'أجمل وش شافته المراية دي هو وشك يا سندريلا ♡',
+    'الضباب بيروح، وحبك في قلبي ما بيروحش.',
+    'كل ما تمسحي الضباب، قلبي بينور أكتر.',
+    'اسمك مكتوب على المراية وعلى قلبي.',
+    'انتي النور اللي بيبان بعد الضباب.',
+    'وشك أحلى من القمر في السحاب.',
+    'المراية دي ما بتعكسش غير جمالك.',
+  ];
+  const dayIdx = Math.abs(Math.floor(Date.now() / 86400000)) % lines.length;
+  $('fogMsg').textContent = lines[dayIdx];
+  const ctx = canvas.getContext('2d');
+  function fog() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.max(r.width, 200);
+    canvas.height = 220;
+    const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    g.addColorStop(0, 'rgba(235,240,245,0.97)');
+    g.addColorStop(0.5, 'rgba(210,220,232,0.96)');
+    g.addColorStop(1, 'rgba(235,240,245,0.97)');
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < 90; i += 1) {
+      ctx.beginPath();
+      ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, 8 + Math.random() * 26, 0, 7);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fill();
+    }
+  }
+  fog();
+  let wiping = false;
+  function wipe(e) {
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (canvas.width / r.width);
+    const y = (e.clientY - r.top) * (canvas.height / r.height);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(x, y, 34, 0, 7);
+    ctx.fill();
+  }
+  canvas.addEventListener('pointerdown', (e) => { wiping = true; wipe(e); });
+  canvas.addEventListener('pointermove', (e) => { if (wiping) wipe(e); });
+  window.addEventListener('pointerup', () => { wiping = false; });
+  $('fogReset').onclick = fog;
+}
+
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
 // photo changes daily at 12 noon Cairo, like Mahra (Ahmed, 2026-12-14)
 let puzzleSrc = './welcome-bg.jpg';
@@ -1797,6 +1848,7 @@ initMoon();
 initNamedRose();
 initHoroscope();
 initMirror();
+initFogMirror();
 initPuzzle();
 initPhotoTree();
 initTouchStar();
