@@ -1153,6 +1153,79 @@ function initFogMirror() {
   $('fogReset').onclick = fog;
 }
 
+// --- hourglass: flip it, hearts fall, then a message appears
+function initHourglass() {
+  const canvas = $('hourglassCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const lines = [
+    'كل ثانية بتعدي، بحبك فيها أكتر من اللي قبلها ♡',
+    'الوقت بيعدي، وانتي ثابتة في قلبي.',
+    'لو الزمن يرجع، هختارك كل مرة.',
+    'كل قلب نزل ده نبضة من قلبي ليكي.',
+    'استنيتي لحد الآخر؟ أنا هستناكي العمر كله.',
+    'الرمل بيخلص، وحبي ليكي ما بيخلصش.',
+    'انتي أحلى وقت في يومي يا سندريلا.',
+  ];
+  let running = false;
+  let flipped = false;
+  function drawGlass(progress) {
+    ctx.clearRect(0, 0, 200, 240);
+    ctx.strokeStyle = 'rgba(255,120,180,0.9)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(45, 15); ctx.lineTo(155, 15); ctx.lineTo(105, 115);
+    ctx.lineTo(155, 225); ctx.lineTo(45, 225); ctx.lineTo(95, 115);
+    ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(35, 5, 130, 10);
+    ctx.fillRect(35, 225, 130, 10);
+    // hearts pile at bottom grows with progress; top pile shrinks
+    ctx.font = '13px serif';
+    const total = 26;
+    const fallen = Math.floor(progress * total);
+    for (let i = 0; i < total - fallen; i += 1) {
+      const row = Math.floor(i / 7); const col = i % 7;
+      ctx.fillText('♡', 62 + col * 12, 95 - row * 13);
+    }
+    for (let i = 0; i < fallen; i += 1) {
+      const row = Math.floor(i / 8); const col = i % 8;
+      ctx.fillText('♥', 58 + col * 12, 218 - row * 13);
+    }
+  }
+  drawGlass(1);
+  $('hourglassFlip').onclick = () => {
+    if (running) return;
+    running = true;
+    flipped = !flipped;
+    canvas.style.transform = flipped ? 'rotate(180deg)' : 'rotate(0deg)';
+    $('hourglassMsg').classList.add('hidden');
+    setTimeout(() => {
+      canvas.style.transform = 'rotate(0deg)';
+      flipped = false;
+      const start = performance.now();
+      const dur = 6000;
+      function frame(now) {
+        const t = Math.min((now - start) / dur, 1);
+        drawGlass(t);
+        if (t < 1) {
+          // falling heart stream
+          ctx.font = '14px serif';
+          ctx.fillText('♥', 94, 120 + ((now / 9) % 80));
+          requestAnimationFrame(frame);
+        } else {
+          running = false;
+          const idx = Math.abs(Math.floor(Date.now() / 86400000)) % lines.length;
+          const el = $('hourglassMsg');
+          el.textContent = lines[idx];
+          el.classList.remove('hidden');
+        }
+      }
+      requestAnimationFrame(frame);
+    }, 850);
+  };
+}
+
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
 // photo changes daily at 12 noon Cairo, like Mahra (Ahmed, 2026-12-14)
 let puzzleSrc = './welcome-bg.jpg';
@@ -1849,6 +1922,7 @@ initNamedRose();
 initHoroscope();
 initMirror();
 initFogMirror();
+initHourglass();
 initPuzzle();
 initPhotoTree();
 initTouchStar();

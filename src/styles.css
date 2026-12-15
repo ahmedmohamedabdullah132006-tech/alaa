@@ -464,3 +464,6 @@ footer a { text-decoration: none; }
 .fog-name { font-size: 44px; font-weight: 900; color: var(--accent); text-shadow: 0 0 14px rgba(var(--accent-rgb),.8); }
 .fog-text p { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
 #fogCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.hourglass-wrap { display:flex; justify-content:center; }
+#hourglassCanvas { transition: transform .8s ease; }
