@@ -1226,6 +1226,49 @@ function initHourglass() {
   };
 }
 
+// --- key to her heart + soap bubble
+const DAILY_LINES = (arr) => arr[Math.abs(Math.floor(Date.now() / 86400000)) % arr.length];
+function initHeartKey() {
+  const btn = $('heartKeyBtn');
+  if (!btn) return;
+  const lines = [
+    'قلبك اتفتح، ولقيت نفسي جواه من زمان ♡',
+    'المفتاح ده ما بيفتحش غير قلبك انتي.',
+    'كل ما تفتحي قلبك، حبي بيزيد نور.',
+    'قلبك أأمن مكان في الدنيا ليا.',
+    'فتحتي القلب، وطلع منه حب يكفي العمر كله.',
+    'انتي المفتاح والقفل والقلب كله.',
+    'قلبك بيقول: أحمد ساكن هنا على طول.',
+  ];
+  btn.onclick = () => {
+    $('heartLock').classList.add('open');
+    $('heartLock').textContent = '💗';
+    const el = $('heartKeyMsg');
+    el.textContent = DAILY_LINES(lines);
+    el.classList.remove('hidden');
+  };
+}
+function initSoapBubble() {
+  const bubble = $('soapBubble');
+  if (!bubble) return;
+  const lines = [
+    'فرقعتي الفقاعة، وطلع منها حب ما بيفرقعش ♡',
+    'كل فقاعة بتطير، قلبي بيطير وراكي.',
+    'انتي خفيفة على قلبي زي الفقاعة، وحاضرة فيه على طول.',
+    'الفقاعة راحت، وكلمتي ليكي ثابتة: بحبك.',
+    'ضحكتك أجمل من ألف فقاعة ملونة.',
+    'كل ما تفرقعي واحدة، تطلع واحدة جديدة بحب جديد.',
+    'انتي الفقاعة اللي عمري ما عايزها تفرقع.',
+  ];
+  bubble.onclick = () => {
+    bubble.classList.add('pop');
+    const el = $('bubbleMsg');
+    el.textContent = DAILY_LINES(lines);
+    el.classList.remove('hidden');
+    setTimeout(() => bubble.classList.remove('pop'), 900);
+  };
+}
+
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
 // photo changes daily at 12 noon Cairo, like Mahra (Ahmed, 2026-12-14)
 let puzzleSrc = './welcome-bg.jpg';
@@ -1923,6 +1966,8 @@ initHoroscope();
 initMirror();
 initFogMirror();
 initHourglass();
+initHeartKey();
+initSoapBubble();
 initPuzzle();
 initPhotoTree();
 initTouchStar();

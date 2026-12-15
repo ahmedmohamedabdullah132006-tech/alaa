@@ -467,3 +467,10 @@ footer a { text-decoration: none; }
 
 .hourglass-wrap { display:flex; justify-content:center; }
 #hourglassCanvas { transition: transform .8s ease; }
+
+.heart-lock { font-size: 84px; text-align: center; transition: transform .5s ease, filter .5s ease; filter: grayscale(.4); }
+.heart-lock.open { transform: scale(1.25); filter: none; text-shadow: 0 0 34px rgba(255,80,160,.95); }
+.bubble-stage { position: relative; height: 180px; overflow: hidden; }
+.soap-bubble { position: absolute; font-size: 64px; background: none; border: none; cursor: pointer; animation: bubbleFloat 5s ease-in-out infinite alternate; }
+@keyframes bubbleFloat { from { left: 6%; top: 55%; } 50% { left: 44%; top: 4%; } to { left: 78%; top: 48%; } }
+.soap-bubble.pop { animation: none; transform: scale(1.8); opacity: 0; transition: all .35s ease; }
