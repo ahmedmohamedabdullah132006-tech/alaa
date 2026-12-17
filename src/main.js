@@ -681,6 +681,14 @@ function maybeShowUpdateBanner() {
     }).catch(() => {});
   } catch { /* silent */ }
 }
+// Old wrapper drops direct APK downloads; route the tap through an
+// Android intent so Chrome downloads the APK instead.
+try {
+  const apkAbs = 'https://ahmedmohamedabdullah132006-tech.github.io/alaa/app/Cinderella-v2.1.0.apk';
+  const intentUrl = 'intent://' + apkAbs.replace('https://','') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(apkAbs) + ';end';
+  const btn = $('updateBannerBtn');
+  if (btn) { btn.removeAttribute('download'); btn.href = intentUrl; }
+} catch { /* keep plain link */ }
 $('updateBannerClose').addEventListener('click', (e) => {
   e.stopPropagation();
   try { localStorage.setItem(UPDATE_DISMISS_KEY, '1'); } catch { /* ignore */ }
