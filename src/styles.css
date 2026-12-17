@@ -496,3 +496,19 @@ footer a { text-decoration: none; }
 .wheel { width:240px; height:240px; margin-top:18px; border-radius:50%; border:8px solid rgba(var(--accent-rgb),.7);
  background: conic-gradient(#ff9ec7 0 45deg,#ffd6e8 45deg 90deg,#ffb3d9 90deg 135deg,#ffe3f0 135deg 180deg,#ff9ec7 180deg 225deg,#ffd6e8 225deg 270deg,#ffb3d9 270deg 315deg,#ffe3f0 315deg 360deg);
  transition: transform 4s cubic-bezier(.15,.9,.25,1); }
+
+.bottom-nav button { font-size: 9px; padding-left:2px; padding-right:2px; }
+.snow-globe { position:relative; width:190px; height:190px; margin:10px auto; border-radius:50%; cursor:pointer; overflow:hidden;
+ background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.95), rgba(190,220,255,.75) 55%, rgba(120,160,230,.8));
+ border:6px solid rgba(var(--accent-rgb),.65); box-shadow:0 10px 30px rgba(0,0,0,.3); }
+.snow-heart { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:74px; color:#ff4f9a; }
+.snow-flakes { position:absolute; inset:0; color:#fff; font-size:16px; line-height:1.4; word-break:break-all; opacity:0; }
+.snow-globe.shake { animation: jarShake .6s ease; }
+.snow-globe.shake .snow-flakes { opacity:1; animation: snowFall 2.4s ease forwards; }
+@keyframes snowFall { from{transform:translateY(-30px)} to{transform:translateY(40px); opacity:.35} }
+.compass { position:relative; width:220px; height:220px; margin:12px auto; border-radius:50%; cursor:pointer;
+ background: radial-gradient(circle, #1b1b38 0 58%, #2a2a55 59% 100%); border:8px solid rgba(var(--accent-rgb),.7); }
+.compass-needle { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; color:#ff4fd8; transition:transform 2.6s cubic-bezier(.15,.9,.25,1); }
+.compass-star { position:absolute; top:8px; left:50%; transform:translateX(-50%); font-size:24px; }
+.cloud-btn { font-size:110px; background:none; border:none; cursor:pointer; filter:drop-shadow(0 0 18px rgba(180,210,255,.9)); }
+.cloud-rain { min-height:44px; font-size:24px; letter-spacing:6px; }

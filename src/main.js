@@ -722,6 +722,9 @@ function playSong(id){
   renderSongAlbum();
 initMailbox();
 initWheel();
+initSnowGlobe();
+initCompass();
+initCloud();
 }
 function renderSongAlbum(){
   const box=$('songAlbum'); if(!box) return;
@@ -1404,6 +1407,29 @@ function initWheel(){
     const el=$('wheelMsg'); el.classList.add('hidden');
     setTimeout(()=>{ el.textContent=prizes[idx]; el.classList.remove('hidden'); }, 4100);
   };
+}
+
+// --- snow globe + compass + cloud
+function initSnowGlobe(){
+  const g=$('snowGlobe'); if(!g) return;
+  $('snowFlakes').textContent='❄ '.repeat(60);
+  const lines=['قلبك أبيض زي الثلج يا آلاء، وربنا يحفظه من كل حزن ♡','كل ندفة ثلج بتدعيلك بالسعادة والطمأنينة.','انتي دفا قلبي في عز البرد.','ربنا يجعل أيامك بيضا ونقية زي الثلج.','حبك في قلبي ما بيدوبش أبدًا.','يا أجمل من كل فصول السنة.','وجودك بيخلي الشتا ربيع.'];
+  g.onclick=()=>{ g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+    const el=$('snowMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); };
+}
+function initCompass(){
+  const c=$('compassEl'), n=$('compassNeedle'); if(!c||!n) return;
+  const lines=['النجمة بتقول: ربنا يحفظك يا آلاء ويبارك في عمرك ⭐','النجمة بتقول: طريقك كله نور وفرح بإذن الله.','النجمة بتقول: انتي وجهة قلبي الوحيدة ♡','النجمة بتقول: أمنيتك قريبة، اصبري وابتسمي.','النجمة بتقول: بحبك في كل الاتجاهات.','النجمة بتقول: يومك هيبقى أجمل مما تتخيلي.','النجمة بتقول: انتي نجمة سمايا اللي ما بتغيبش.'];
+  let deg=0;
+  c.onclick=()=>{ deg+=720+Math.floor(Math.random()*360); n.style.transform='rotate('+deg+'deg)';
+    const el=$('compassMsg'); el.classList.add('hidden');
+    setTimeout(()=>{ el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); },2700); };
+}
+function initCloud(){
+  const b=$('cloudBtn'); if(!b) return;
+  const lines=['سحابة الأمنيات بتمطر عليكي حب وسعادة يا سندريلا ♡','كل قلب نازل من السحابة دعوة ليكي بالخير.','ربنا يمطر على قلبك فرح ما بينتهيش.','انتي الغيمة الحلوة اللي بتظلل أيامي.','أمنيتك وصلت السما، واستني الفرج القريب.','حبك مطر بيروي قلبي كل يوم.','يا أجمل سحابة عدت في سمايا.'];
+  b.onclick=()=>{ $('cloudRain').textContent='💗'.repeat(12);
+    const el=$('cloudMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); };
 }
 
 // --- puzzle of her photo: tap two tiles to swap, complete the picture

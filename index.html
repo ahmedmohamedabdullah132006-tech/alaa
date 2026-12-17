@@ -217,6 +217,12 @@
           <p class="muted" id="starJarCount" style="text-align:center"></p>
           <p class="mirror-msg hidden" id="starJarMsg"></p>
         </div>
+        <div class="card" style="text-align:center">
+          <h2>كرة الثلج 🔮</h2>
+          <p class="muted">هزّي الكرة وشوفي الثلج والكلمة اللي جواها ♡</p>
+          <div class="snow-globe" id="snowGlobe"><span class="snow-heart">♡</span><span class="snow-flakes" id="snowFlakes"></span></div>
+          <p class="mirror-msg hidden" id="snowMsg"></p>
+        </div>
         <div class="card">
           <h2>بازل صورتك 🧩</h2>
           <p class="muted">دوسي على قطعتين عشان تبدلي أماكنهم وركبي الصورة يا سندريلا ♡</p>
@@ -333,6 +339,23 @@
           <p class="mirror-msg hidden" id="wheelMsg"></p>
         </div>
       </section>
+      <section class="view" id="view-compass">
+        <div class="card" style="text-align:center">
+          <h2>بوصلة النجوم 🧭</h2>
+          <p class="muted">دوسي على البوصلة وخلي الإبرة تدلّك على نجمة فيها دعاء ليكي ♡</p>
+          <div class="compass" id="compassEl"><div class="compass-needle" id="compassNeedle">➤</div><span class="compass-star">⭐</span></div>
+          <p class="mirror-msg hidden" id="compassMsg"></p>
+        </div>
+      </section>
+      <section class="view" id="view-cloud">
+        <div class="card" style="text-align:center">
+          <h2>سحابة الأمنيات ☁️</h2>
+          <p class="muted">دوسي على السحابة وخليها تمطر قلوب وكلمة حلوة ♡</p>
+          <button class="cloud-btn" id="cloudBtn" aria-label="سحابة">☁️</button>
+          <div class="cloud-rain" id="cloudRain"></div>
+          <p class="mirror-msg hidden" id="cloudMsg"></p>
+        </div>
+      </section>
     </main>
 
     <footer id="appFooter">صُنع بحب وهدوء — Cinderella ♡</footer>
@@ -344,6 +367,8 @@
       <button data-view="mailbox"><span class="ic">📮</span>البريد</button>
       <button data-view="wheel"><span class="ic">🎡</span>الحظ</button>
       <button data-view="music"><span class="ic">🎵</span>Music</button>
+      <button data-view="compass"><span class="ic">🧭</span>البوصلة</button>
+      <button data-view="cloud"><span class="ic">☁️</span>السحابة</button>
       <button data-view="photos"><span class="ic">🖼️</span>الصور<span class="nav-dot hidden" id="dot-photos"></span></button>
       <button data-view="themes"><span class="ic">🎨</span>الثيمات</button>
     </nav>
