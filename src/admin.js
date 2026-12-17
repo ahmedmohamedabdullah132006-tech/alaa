@@ -369,19 +369,30 @@ async function loadMessageReads() {
 // Alaa's visits are ever written there; a missing `who` counts as Alaa,
 // like the visits box.
 const SECTION_LABELS = {
-  messages: '💌 الرسائل اليومية',
+  messages: '💌 الرسائل',
   poems: '🪶 كتابات أحمد',
   garden: '🌹 حديقتنا',
+  mailbox: '📮 البريد',
+  wheel: '🎡 الحظ',
+  music: '🎵 Music',
+  compass: '🧭 البوصلة',
+  cloud: '☁️ السحابة',
+  lamp: '🪔 المصباح',
+  train: '🚂 القطار',
+  balloon: '🎈 البالونة',
+  bridge: '🌉 الجسر',
+  sundial: '☀️ الشمس',
+  well: '⛲ البير',
   photos: '🖼️ الصور',
   themes: '🎨 الثيمات',
 };
-const SECTION_ORDER = ['messages', 'poems', 'garden', 'photos', 'themes'];
+const SECTION_ORDER = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes'];
 let sectionVisitsUnsub = null;
 function renderSectionVisits(visits) {
   const list = $('sectionVisitsList');
   if (!list) return;
   list.innerHTML = '';
-  const bySection = { messages: [], poems: [], photos: [] };
+  const bySection = {}; SECTION_ORDER.forEach((k) => { bySection[k] = []; });
   visits.forEach((v) => {
     if (SECTION_ORDER.includes(v.section)) bySection[v.section].push(v);
   });
@@ -420,7 +431,7 @@ function loadSectionVisits() {
   if (sectionVisitsUnsub) { sectionVisitsUnsub(); sectionVisitsUnsub = null; }
   try {
     sectionVisitsUnsub = onSnapshot(
-      query(collection(db, 'section_visits'), orderBy('at', 'desc'), limit(50)),
+      query(collection(db, 'section_visits'), orderBy('at', 'desc'), limit(200)),
       (snap) => {
         const visits = [];
         snap.forEach((d) => {

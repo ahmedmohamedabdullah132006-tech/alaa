@@ -52,7 +52,7 @@ onAuthStateChanged(auth, (user) => {
 const navButtons = [...document.querySelectorAll('.bottom-nav button')];
 // The section currently on screen; 'messages' is the default view on load.
 let currentSection = 'messages';
-const SECTION_VIEWS = ['messages', 'poems', 'garden', 'photos', 'themes'];
+const SECTION_VIEWS = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes'];
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const el = $('view-' + name);
