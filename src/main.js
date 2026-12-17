@@ -1269,6 +1269,54 @@ function initSoapBubble() {
   };
 }
 
+// --- wish lantern + star jar
+function initLantern() {
+  const btn = $('lanternBtn');
+  if (!btn) return;
+  const duas = [
+    'ربنا يحفظك يا آلاء ويبارك في عمرك وصحتك ♡',
+    'اللهم ارزق آلاء سعادة ما بتنتهيش وطمأنينة في قلبها.',
+    'ربنا يفتح لآلاء أبواب الخير من حيث لا تحتسب.',
+    'اللهم اجعل أيام آلاء كلها نور وفرح ورضا.',
+    'ربنا يحقق لآلاء كل اللي بتتمناه ويزيدها من فضله.',
+    'اللهم احفظ آلاء من كل سوء واجعلها في أمانك دايمًا.',
+    'ربنا يرزق آلاء ضحكة ما تفارقش وشها أبدًا.',
+  ];
+  btn.onclick = () => {
+    btn.classList.add('fly');
+    const el = $('lanternMsg');
+    el.textContent = DAILY_LINES(duas);
+    el.classList.remove('hidden');
+    setTimeout(() => btn.classList.remove('fly'), 3200);
+  };
+}
+function initStarJar() {
+  const jar = $('starJar');
+  if (!jar) return;
+  const lines = [
+    'كل نجمة في البرطمان ده يوم شفتك فيه أو فكرت فيكي ♡',
+    'نجومك بتزيد، وحبي ليكي بيزيد معاها.',
+    'انتي نجمة البرطمان ونجمة قلبي.',
+    'كل يوم تدخلي، السما بتقرب مننا أكتر.',
+    'البرطمان هيتملى، وقلبي مليان بيكي من زمان.',
+    'نجمة النهاردة بتقول: بحبك يا سندريلا.',
+    'انتي ألمع نجمة في سما أيامي.',
+  ];
+  const start = Date.parse('2026-12-08T00:00:00+02:00');
+  const days = Math.max(Math.floor((Date.now() - start) / 86400000) + 1, 1);
+  const count = Math.min(days, 60);
+  jar.textContent = '⭐'.repeat(count);
+  $('starJarCount').textContent = `في البرطمان ${days} نجمة، نجمة لكل يوم من يوم ما التطبيق اتعمل عشانك ♡`;
+  jar.onclick = () => {
+    jar.classList.remove('shake');
+    void jar.offsetWidth;
+    jar.classList.add('shake');
+    const el = $('starJarMsg');
+    el.textContent = DAILY_LINES(lines);
+    el.classList.remove('hidden');
+  };
+}
+
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
 // photo changes daily at 12 noon Cairo, like Mahra (Ahmed, 2026-12-14)
 let puzzleSrc = './welcome-bg.jpg';
@@ -1968,6 +2016,8 @@ initFogMirror();
 initHourglass();
 initHeartKey();
 initSoapBubble();
+initLantern();
+initStarJar();
 initPuzzle();
 initPhotoTree();
 initTouchStar();
