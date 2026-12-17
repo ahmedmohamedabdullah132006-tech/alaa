@@ -28,6 +28,16 @@ export const THEMES = [
   { id: 'crimson', name: 'وردة حمرا', bg1: '#20060e', bg3: '#4d1224', ink: '#fff1f2', accent: '#fb7185', accent2: '#f43f5e', meta: '#20060e' },
   { id: 'silver', name: 'فضي أنيق', bg1: '#121417', bg3: '#2e323a', ink: '#f9fafb', accent: '#e5e7eb', accent2: '#a5b4fc', meta: '#121417' },
   { id: 'mocha', name: 'موكا', bg1: '#170f0a', bg3: '#3b2718', ink: '#fdf6ec', accent: '#d6a679', accent2: '#e7c9a9', meta: '#170f0a' },
+  { id: 'lavender', name: 'لافندر', bg1: '#150f2e', bg3: '#2e2452', ink: '#f3efff', accent: '#c4b5fd', accent2: '#a78bfa', meta: '#150f2e' },
+  { id: 'ocean', name: 'محيط عميق', bg1: '#04121f', bg3: '#0b3550', ink: '#e0f7ff', accent: '#38bdf8', accent2: '#22d3ee', meta: '#04121f' },
+  { id: 'forest', name: 'غابة خضرا', bg1: '#071a10', bg3: '#17452c', ink: '#ecfdf5', accent: '#4ade80', accent2: '#a3e635', meta: '#071a10' },
+  { id: 'sunset', name: 'غروب', bg1: '#2a0f1a', bg3: '#6b2737', ink: '#fff7ed', accent: '#fb923c', accent2: '#f472b6', meta: '#2a0f1a' },
+  { id: 'berry', name: 'توت', bg1: '#1f0718', bg3: '#4a1042', ink: '#fdf2f8', accent: '#e879f9', accent2: '#c026d3', meta: '#1f0718' },
+  { id: 'sand', name: 'رمل دافي', bg1: '#241a10', bg3: '#57402a', ink: '#fffbeb', accent: '#fbbf24', accent2: '#d97706', meta: '#241a10' },
+  { id: 'ice', name: 'تلج', bg1: '#0b1c26', bg3: '#1e4a5f', ink: '#f0fdff', accent: '#a5f3fc', accent2: '#67e8f9', meta: '#0b1c26' },
+  { id: 'grape', name: 'عنب', bg1: '#180a2e', bg3: '#3b1470', ink: '#f5f3ff', accent: '#a78bfa', accent2: '#818cf8', meta: '#180a2e' },
+  { id: 'rose-gold', name: 'روز جولد', bg1: '#261318', bg3: '#57303c', ink: '#fff1f2', accent: '#fda4af', accent2: '#e7b4a2', meta: '#261318' },
+  { id: 'midnight', name: 'نص الليل', bg1: '#050508', bg3: '#1a1a2e', ink: '#f8fafc', accent: '#f9a8d4', accent2: '#818cf8', meta: '#050508' },
 ];
 
 const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
