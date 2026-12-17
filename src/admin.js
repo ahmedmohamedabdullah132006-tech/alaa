@@ -431,7 +431,7 @@ function loadSectionVisits() {
   if (sectionVisitsUnsub) { sectionVisitsUnsub(); sectionVisitsUnsub = null; }
   try {
     sectionVisitsUnsub = onSnapshot(
-      query(collection(db, 'section_visits'), orderBy('at', 'desc'), limit(200)),
+      query(collection(db, 'section_visits'), orderBy('at', 'desc'), limit(2000)),
       (snap) => {
         const visits = [];
         snap.forEach((d) => {

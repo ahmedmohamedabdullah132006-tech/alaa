@@ -481,7 +481,9 @@ const isAdminUser = (user) => !!user && (user.email || '').toLowerCase() === ADM
 // fallback, so the admin's opens are never mis-logged as Alaa's. Writes fail silently if the Firestore
 // rules for `section_visits` are not published yet, and never block
 // navigation or the app.
+let ahmedEntrySession = false;
 function logSectionVisit(section) {
+  if (ahmedEntrySession) return; // Ahmed entered via credit double-tap
   if (!SECTION_VIEWS.includes(section)) return;
   if (isAdminDevice()) return; // admin device — never log
   const write = () => {
@@ -847,7 +849,8 @@ function dismissWelcome(who) {
       ua: (navigator.userAgent || '').slice(0, 120),
     }).catch(() => {});
   } catch { /* silent */ }
-  logSectionVisit('messages'); // default section counts once, on entry
+  if (who === 'ahmed') ahmedEntrySession = true;
+  else logSectionVisit('messages'); // default section counts once, on her entry
   if (who === 'alaa') waterGarden(); // her entry waters the rose
   if (welcomeOverlay) {
     welcomeOverlay.classList.add('fading');
