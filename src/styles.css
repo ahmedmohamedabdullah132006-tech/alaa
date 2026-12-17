@@ -530,3 +530,10 @@ footer a { text-decoration: none; }
 .sundial { position:relative; width:220px; height:220px; margin:12px auto; border-radius:50%; cursor:pointer; background:radial-gradient(circle,#fff3c4,#ffd76e); border:8px solid rgba(var(--accent-rgb),.7); }
 .sundial-shadow { position:absolute; left:50%; top:50%; width:6px; height:96px; background:rgba(90,50,0,.75); transform-origin:top center; transition:transform 2.4s ease; border-radius:4px; }
 .sundial-sun { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:52px; }
+
+/* two-row bottom nav: 16 sections, each takes its space */
+.bottom-nav { display:grid; grid-template-columns:repeat(8,1fr); row-gap:4px; align-items:start; }
+.bottom-nav button { font-size:10.5px; }
+.bottom-nav button .ic { width:40px; height:40px; }
+.bottom-nav button.active .ic { transform:translateY(-14px) scale(1.18); }
+body { padding-bottom:190px; }
