@@ -537,3 +537,6 @@ footer a { text-decoration: none; }
 .bottom-nav button .ic { width:40px; height:40px; }
 .bottom-nav button.active .ic { transform:translateY(-14px) scale(1.18); }
 body { padding-bottom:190px; }
+
+/* music button above the two-row nav */
+#musicToggleBtn { bottom: calc(205px + env(safe-area-inset-bottom)); }
