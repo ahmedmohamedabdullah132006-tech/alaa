@@ -512,3 +512,12 @@ footer a { text-decoration: none; }
 .compass-star { position:absolute; top:8px; left:50%; transform:translateX(-50%); font-size:24px; }
 .cloud-btn { font-size:110px; background:none; border:none; cursor:pointer; filter:drop-shadow(0 0 18px rgba(180,210,255,.9)); }
 .cloud-rain { min-height:44px; font-size:24px; letter-spacing:6px; }
+
+.crown-btn,.big-emoji-btn { font-size:96px; background:none; border:none; cursor:pointer; filter:drop-shadow(0 0 18px rgba(255,210,80,.95)); }
+.crown-btn.sparkle { animation: jarShake .6s ease; }
+.train-track { overflow:hidden; height:70px; display:flex; align-items:center; }
+.train { font-size:44px; white-space:nowrap; transform:translateX(110%); }
+.train.go { transition:transform 3.4s linear; transform:translateX(-130%); }
+.balloon-stage { height:190px; display:flex; align-items:flex-end; justify-content:center; overflow:hidden; }
+.balloon-btn { font-size:92px; background:none; border:none; cursor:pointer; transition:transform 2.8s ease-in,opacity 2.8s ease-in; }
+.balloon-btn.fly { transform:translateY(-210px) scale(.6); opacity:.15; }

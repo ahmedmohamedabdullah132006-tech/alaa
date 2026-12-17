@@ -223,6 +223,12 @@
           <div class="snow-globe" id="snowGlobe"><span class="snow-heart">♡</span><span class="snow-flakes" id="snowFlakes"></span></div>
           <p class="mirror-msg hidden" id="snowMsg"></p>
         </div>
+        <div class="card" style="text-align:center">
+          <h2>تاج سندريلا 👑</h2>
+          <p class="muted">دوسي على التاج وشوفي لقبك النهاردة يا سندريلا ♡</p>
+          <button class="crown-btn" id="crownBtn" aria-label="تاج">👑</button>
+          <p class="mirror-msg hidden" id="crownMsg"></p>
+        </div>
         <div class="card">
           <h2>بازل صورتك 🧩</h2>
           <p class="muted">دوسي على قطعتين عشان تبدلي أماكنهم وركبي الصورة يا سندريلا ♡</p>
@@ -356,6 +362,31 @@
           <p class="mirror-msg hidden" id="cloudMsg"></p>
         </div>
       </section>
+      <section class="view" id="view-lamp">
+        <div class="card" style="text-align:center">
+          <h2>مصباح الأمنيات 🪔</h2>
+          <p class="muted">ادعكي المصباح وخليه يحقق لك كلمة حلوة ♡</p>
+          <button class="big-emoji-btn" id="lampBtn" aria-label="مصباح">🪔</button>
+          <p class="mirror-msg hidden" id="lampMsg"></p>
+        </div>
+      </section>
+      <section class="view" id="view-train">
+        <div class="card" style="text-align:center">
+          <h2>قطار الأمنيات 🚂</h2>
+          <p class="muted">دوسي وخلي القطار يعدي شايل رسالة ليكي ♡</p>
+          <div class="train-track"><div class="train" id="trainEl">🚂💗💗💗</div></div>
+          <button class="btn" id="trainBtn">حرّكي القطار 🚂</button>
+          <p class="mirror-msg hidden" id="trainMsg"></p>
+        </div>
+      </section>
+      <section class="view" id="view-balloon">
+        <div class="card" style="text-align:center">
+          <h2>بالونة الحب 🎈</h2>
+          <p class="muted">دوسي على البالونة وخليها تطير شايلة كلمة حلوة ♡</p>
+          <div class="balloon-stage"><button class="balloon-btn" id="balloonBtn" aria-label="بالونة">🎈</button></div>
+          <p class="mirror-msg hidden" id="balloonMsg"></p>
+        </div>
+      </section>
     </main>
 
     <footer id="appFooter">صُنع بحب وهدوء — Cinderella ♡</footer>
@@ -369,6 +400,9 @@
       <button data-view="music"><span class="ic">🎵</span>Music</button>
       <button data-view="compass"><span class="ic">🧭</span>البوصلة</button>
       <button data-view="cloud"><span class="ic">☁️</span>السحابة</button>
+      <button data-view="lamp"><span class="ic">🪔</span>المصباح</button>
+      <button data-view="train"><span class="ic">🚂</span>القطار</button>
+      <button data-view="balloon"><span class="ic">🎈</span>البالونة</button>
       <button data-view="photos"><span class="ic">🖼️</span>الصور<span class="nav-dot hidden" id="dot-photos"></span></button>
       <button data-view="themes"><span class="ic">🎨</span>الثيمات</button>
     </nav>

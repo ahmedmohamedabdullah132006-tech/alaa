@@ -725,6 +725,10 @@ initWheel();
 initSnowGlobe();
 initCompass();
 initCloud();
+initCrown();
+initLamp();
+initTrain();
+initBalloon();
 }
 function renderSongAlbum(){
   const box=$('songAlbum'); if(!box) return;
@@ -1430,6 +1434,33 @@ function initCloud(){
   const lines=['سحابة الأمنيات بتمطر عليكي حب وسعادة يا سندريلا ♡','كل قلب نازل من السحابة دعوة ليكي بالخير.','ربنا يمطر على قلبك فرح ما بينتهيش.','انتي الغيمة الحلوة اللي بتظلل أيامي.','أمنيتك وصلت السما، واستني الفرج القريب.','حبك مطر بيروي قلبي كل يوم.','يا أجمل سحابة عدت في سمايا.'];
   b.onclick=()=>{ $('cloudRain').textContent='💗'.repeat(12);
     const el=$('cloudMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); };
+}
+
+// --- crown + lamp + train + balloon
+function initCrown(){
+  const b=$('crownBtn'); if(!b) return;
+  const titles=['لقبك النهاردة: أميرة قلبي 👑','لقبك النهاردة: ملكة أيامي 👑','لقبك النهاردة: سندريلا الحكاية كلها 👑','لقبك النهاردة: نجمة السما والأرض 👑','لقبك النهاردة: أجمل بنت في الدنيا 👑','لقبك النهاردة: حبيبة عمري 👑','لقبك النهاردة: وردة قلبي 👑'];
+  b.onclick=()=>{ b.classList.remove('sparkle'); void b.offsetWidth; b.classList.add('sparkle');
+    const el=$('crownMsg'); el.textContent=DAILY_LINES(titles); el.classList.remove('hidden'); };
+}
+function initLamp(){
+  const b=$('lampBtn'); if(!b) return;
+  const lines=['المصباح بيقول: أمنيتك هتتحقق قريب يا آلاء 🪔','المصباح بيقول: ربنا هيفتح لك أبواب الخير كلها.','المصباح بيقول: انتي أغلى أمنية اتحققت في حياتي ♡','المصباح بيقول: سعادتك جاية في الطريق.','المصباح بيقول: بحبك، ودي أمنية ما بتخلصش.','المصباح بيقول: قلبك هيطمن قريب بإذن الله.','المصباح بيقول: انتي نور المصباح ونور أيامي.'];
+  b.onclick=()=>{ const el=$('lampMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); };
+}
+function initTrain(){
+  const t=$('trainEl'), b=$('trainBtn'); if(!t||!b) return;
+  const lines=['القطار جايب لك رسالة: وحشتيني يا سندريلا 🚂','القطار جايب لك باقة ورد وكلمة بحبك 🌹','القطار جايب لك دعوة بالسعادة والرضا.','القطار جايب لك حضن كبير من أحمد 🤗','القطار جايب لك خبر حلو قريب بإذن الله.','القطار جايب لك قلبي، خليه معاكي على طول ♡','القطار جايب لك ابتسامة تنور يومك.'];
+  b.onclick=()=>{ t.classList.remove('go'); void t.offsetWidth; t.classList.add('go');
+    const el=$('trainMsg'); el.classList.add('hidden');
+    setTimeout(()=>{ el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); },1800); };
+}
+function initBalloon(){
+  const b=$('balloonBtn'); if(!b) return;
+  const lines=['البالونة طايرة شايلة كلمة: بحبك يا آلاء 🎈','البالونة شايلة دعوة ليكي بالفرح والطمأنينة.','كل ما البالونة تعلى، حبي ليكي يعلى معاها.','البالونة شايلة أمنيتك للسما، وهترجع لك محققة.','انتي خفيفة على قلبي زي البالونة، وغالية زي السما.','البالونة بتقول: ابتسمي يا سندريلا.','حبك بيطير بيا فوق الدنيا كلها.'];
+  b.onclick=()=>{ b.classList.add('fly');
+    const el=$('balloonMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden');
+    setTimeout(()=>b.classList.remove('fly'),3400); };
 }
 
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
