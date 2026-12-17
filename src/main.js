@@ -729,6 +729,9 @@ initCrown();
 initLamp();
 initTrain();
 initBalloon();
+initBridge();
+initSundial();
+initWell();
 }
 function renderSongAlbum(){
   const box=$('songAlbum'); if(!box) return;
@@ -1461,6 +1464,27 @@ function initBalloon(){
   b.onclick=()=>{ b.classList.add('fly');
     const el=$('balloonMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden');
     setTimeout(()=>b.classList.remove('fly'),3400); };
+}
+
+// --- bridge + sundial + well sections
+function initBridge(){
+  const b=$('bridgeBtn'); if(!b) return;
+  const lines=['جسر القمر بيوصّل قلبي بقلبك كل ليلة يا آلاء 🌙','امشي على جسر النور، هتلاقيني مستنيكي في آخره ♡','ربنا ينور طريقك زي ما القمر منور الجسر.','انتي القمر، وأنا الجسر اللي بيوصّل ليكي.','كل خطوة على الجسر دعوة ليكي بالسعادة.','حبك نور ما بيطفيش أبدًا.','يا أجمل من القمر في ليلة تمامه.'];
+  b.onclick=()=>{ $('bridgeArc').classList.add('show');
+    const el=$('bridgeMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); };
+}
+function initSundial(){
+  const d=$('sundialEl'), sh=$('sundialShadow'); if(!d||!sh) return;
+  const lines=['ساعة الشمس بتقول: وقتك كله فرح يا سندريلا ☀️','الشمس بتقول: انتي شمس أيامي اللي ما بتغيبش.','الظل وقف على كلمة: بحبك ♡','الشمس بتقول: يومك منور زي وشك.','كل ساعة بتعدي حبي ليكي بيزيد.','ربنا يجعل أيامك كلها نور ودفا.','انتي دفا قلبي في كل الفصول.'];
+  let deg=0;
+  d.onclick=()=>{ deg+=360+Math.floor(Math.random()*360); sh.style.transform='rotate('+deg+'deg)';
+    const el=$('sundialMsg'); el.classList.add('hidden');
+    setTimeout(()=>{ el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); },2500); };
+}
+function initWell(){
+  const b=$('wellBtn'); if(!b) return;
+  const lines=['البير بيقول: أمنيتك هتتحقق قريب يا آلاء ⛲','عملة القلب وصلت، والدعوة اتسمعت.','ربنا يحقق لك كل اللي بتتمنيه ويزيد.','أمنيتي أنا اتحققت من يوم ما عرفتك ♡','البير بيقول: الفرح جاي في الطريق.','قلبك يستاهل كل خير الدنيا.','استني البشرى القريبة بإذن الله.'];
+  b.onclick=()=>{ const el=$('wellMsg'); el.textContent='💗 '+DAILY_LINES(lines); el.classList.remove('hidden'); };
 }
 
 // --- puzzle of her photo: tap two tiles to swap, complete the picture

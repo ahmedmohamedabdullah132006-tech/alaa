@@ -521,3 +521,12 @@ footer a { text-decoration: none; }
 .balloon-stage { height:190px; display:flex; align-items:flex-end; justify-content:center; overflow:hidden; }
 .balloon-btn { font-size:92px; background:none; border:none; cursor:pointer; transition:transform 2.8s ease-in,opacity 2.8s ease-in; }
 .balloon-btn.fly { transform:translateY(-210px) scale(.6); opacity:.15; }
+
+.bridge-stage { position:relative; height:170px; }
+.bridge-moon { font-size:56px; }
+.bridge-arc { width:230px; height:90px; margin:6px auto 0; border-top:10px solid #ffd6f2; border-radius:50% 50% 0 0; opacity:0; transition:opacity 1.2s ease; filter:drop-shadow(0 0 12px #ff4fd8); }
+.bridge-arc.show { opacity:1; }
+.bridge-water { font-size:22px; letter-spacing:4px; }
+.sundial { position:relative; width:220px; height:220px; margin:12px auto; border-radius:50%; cursor:pointer; background:radial-gradient(circle,#fff3c4,#ffd76e); border:8px solid rgba(var(--accent-rgb),.7); }
+.sundial-shadow { position:absolute; left:50%; top:50%; width:6px; height:96px; background:rgba(90,50,0,.75); transform-origin:top center; transition:transform 2.4s ease; border-radius:4px; }
+.sundial-sun { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:52px; }
