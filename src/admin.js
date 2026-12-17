@@ -280,6 +280,8 @@ $('savePoemBtn').addEventListener('click', async () => {
 });
 
 // ---------- VIP visits (Ahmed vs Alaa) ----------
+const COUNTERS_RESET_AT = Date.parse('2026-12-17T12:46:18Z'); // Ahmed reset all counters 2026-12-17
+const afterReset = (v) => v.at && v.at.toDate && v.at.toDate().getTime() >= COUNTERS_RESET_AT;
 async function loadVipVisits() {
   const alaaTotal = $('vipAlaaTotal');
   const ahmedTotal = $('vipAhmedTotal');
@@ -293,7 +295,7 @@ async function loadVipVisits() {
     const visits = [];
     snap.forEach((d) => {
       const v = d.data();
-      if (v.at && v.at.toDate) visits.push(v);
+      if (afterReset(v)) visits.push(v);
     });
     // Visits logged before tagging have no `who` — they count as Alaa's.
     const whoOf = (v) => (v.who === 'ahmed' ? 'ahmed' : 'alaa');
@@ -334,7 +336,7 @@ async function loadMessageReads() {
     const reads = [];
     snap.forEach((d) => {
       const r = d.data();
-      if (r.at && r.at.toDate) reads.push(r);
+      if (afterReset(r)) reads.push(r);
     });
     // Reads logged before tagging have no `who` — they count as Alaa's.
     const whoOf = (r) => (r.who === 'ahmed' ? 'ahmed' : 'alaa');
@@ -405,7 +407,8 @@ function renderSectionVisits(visits) {
     title.textContent = SECTION_LABELS[section];
     const count = document.createElement('span');
     count.className = 'section-visit-count';
-    count.textContent = ` · ${items.length} زيارة`;
+    const aN = items.filter((v) => v.who !== 'ahmed').length;
+    count.textContent = ` · آلاء ${aN} · أحمد ${items.length - aN}`;
     title.appendChild(count);
     group.appendChild(title);
     if (!items.length) {
@@ -417,7 +420,10 @@ function renderSectionVisits(visits) {
       items.forEach((v) => {
         const div = document.createElement('div');
         div.className = 'vip-item';
-        div.textContent = fmtCairo.format(v.at.toDate());
+        const tag = document.createElement('span');
+        tag.className = 'vip-tag ' + (v.who === 'ahmed' ? 'vip-tag-ahmed' : 'vip-tag-alaa');
+        tag.textContent = v.who === 'ahmed' ? 'أحمد' : 'آلاء';
+        div.append(tag, document.createTextNode(fmtCairo.format(v.at.toDate())));
         group.appendChild(div);
       });
     }
@@ -437,7 +443,7 @@ function loadSectionVisits() {
         snap.forEach((d) => {
           const v = d.data();
           // Only Alaa's visits belong here (missing `who` counts as Alaa).
-          if (v.at && v.at.toDate && v.who !== 'ahmed') visits.push(v);
+          if (afterReset(v)) visits.push(v);
         });
         renderSectionVisits(visits);
       },

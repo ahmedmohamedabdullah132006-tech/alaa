@@ -483,30 +483,28 @@ const isAdminUser = (user) => !!user && (user.email || '').toLowerCase() === ADM
 // navigation or the app.
 let ahmedEntrySession = false;
 function logSectionVisit(section) {
-  if (ahmedEntrySession) return; // Ahmed entered via credit double-tap
   if (!SECTION_VIEWS.includes(section)) return;
-  if (isAdminDevice()) return; // admin device — never log
   const write = () => {
+    const who = (ahmedEntrySession || isAdminDevice() || isAdminUser(auth.currentUser)) ? 'ahmed' : 'alaa';
     try {
       addDoc(collection(db, 'section_visits'), {
         at: serverTimestamp(),
-        who: 'alaa',
+        who,
         section,
       }).catch(() => {});
     } catch { /* silent */ }
   };
   try {
-    if (isAdminUser(auth.currentUser)) return; // admin signed in — never log
     let unsub = null;
     const timer = setTimeout(() => {
       if (unsub) { unsub(); unsub = null; }
-      if (isAdminUser(auth.currentUser) || isAdminDevice()) return;
       write();
     }, 1500);
     unsub = onAuthStateChanged(auth, (user) => {
       if (isAdminUser(user)) {
         clearTimeout(timer);
         if (unsub) { unsub(); unsub = null; }
+        write();
       }
       // Signed out so far: keep waiting for the timeout — the session may
       // still be restoring. A genuine visitor is logged as 'alaa' then.
@@ -851,7 +849,7 @@ function dismissWelcome(who) {
   } catch { /* silent */ }
   if (entryMusicBtn) entryMusicBtn.style.display = 'none'; // welcome screen only
   if (who === 'ahmed') ahmedEntrySession = true;
-  else logSectionVisit('messages'); // default section counts once, on her entry
+  logSectionVisit('messages'); // default section counts once, on entry, tagged who
   if (who === 'alaa') waterGarden(); // her entry waters the rose
   if (welcomeOverlay) {
     welcomeOverlay.classList.add('fading');
