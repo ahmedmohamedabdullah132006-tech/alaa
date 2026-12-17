@@ -687,6 +687,45 @@ $('updateBannerClose').addEventListener('click', (e) => {
   $('updateBanner').classList.add('hidden');
 });
 
+// ---------- song album ----------
+const SONGS = [
+  ['bashar','هو انتي من باقي البشر'],['khodny','خدني بين إيديك'],['lon','لون عينيك'],
+  ['sama','هو انتي جاية من الأرض ولا جاية من السما'],['nasim','شايفك نسيم الفجر'],
+  ['lamma','لما النسيم بيعدي بين شعرك'],['nadani','ناداني من يميني'],
+  ['bahibak','بحبك فوق ما تتصور'],['amar','قمر قمر أنا شايف قمر'],
+  ['amel','عامل ايه في حياتك يا حبيبي طمني عليك'],['wana','بحبك وأنا كمان'],
+  ['maak','معاك قلبي'],['tamini','طمني عليك قول فين ألاقيك'],['fakrak','فاكرك يا ناسيني بعدك على عيني'],
+];
+function songSrc(id){ return import.meta.env.BASE_URL + 'audio/songs/' + id + '.mp3?v=20261217'; }
+function todaySong(){
+  const today = new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+  try{
+    const pick = JSON.parse(localStorage.getItem('cinderella_song_pick')||'null');
+    if(pick && pick.date===today && SONGS.some(x=>x[0]===pick.id)) return pick.id;
+  }catch{}
+  const day = Math.floor(Date.parse(today+'T00:00:00+02:00')/86400000);
+  return SONGS[((day%SONGS.length)+SONGS.length)%SONGS.length][0];
+}
+function playSong(id){
+  const today = new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+  try{ localStorage.setItem('cinderella_song_pick', JSON.stringify({id, date:today})); localStorage.removeItem('cinderella_music_muted'); }catch{}
+  if(!entryAudio) startEntryMusic();
+  if(entryAudio){ entryAudio.src = songSrc(id); entryAudio.volume=1; entryAudio.play().catch(()=>{}); entryMusicStarted=true; }
+  renderSongAlbum();
+}
+function renderSongAlbum(){
+  const box=$('songAlbum'); if(!box) return;
+  const cur=todaySong();
+  box.innerHTML='';
+  SONGS.forEach(([id,name])=>{
+    const b=document.createElement('button'); b.type='button'; b.className='song-item'+(id===cur?' active':'');
+    b.textContent=(id===cur?'🎵 ':'')+name;
+    b.onclick=()=>playSong(id);
+    box.appendChild(b);
+  });
+  const now=$('songNow'); if(now) now.textContent='أغنية النهاردة: '+(SONGS.find(x=>x[0]===cur)||[])[1]+' ♡ اختاري اللي يعجبك وهيشتغل في الواجهة، وبكرة تتغير لوحدها.';
+}
+
 // ---------- entry music ----------
 // Song clip (public/audio/entry.mp3) starts on the welcome-screen tap
 // (browsers block sound autoplay before a user gesture). Small floating
@@ -703,7 +742,7 @@ function updateMusicBtn() {
 function startEntryMusic() {
   try {
     if (!entryAudio) {
-      entryAudio = new Audio(import.meta.env.BASE_URL + 'audio/entry.mp3?v=20261215');
+      entryAudio = new Audio(songSrc(todaySong()));
       entryAudio.preload = 'auto';
       entryAudio.addEventListener('play', updateMusicBtn);
       entryAudio.addEventListener('pause', updateMusicBtn);
@@ -2018,6 +2057,7 @@ initHeartKey();
 initSoapBubble();
 initLantern();
 initStarJar();
+renderSongAlbum();
 initPuzzle();
 initPhotoTree();
 initTouchStar();
