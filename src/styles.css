@@ -540,3 +540,8 @@ body { padding-bottom:190px; }
 
 /* music button above the two-row nav */
 #musicToggleBtn { bottom: calc(205px + env(safe-area-inset-bottom)); }
+
+/* two separate stacked nav bars */
+.bottom-nav.nav-row { display:flex; }
+.bottom-nav.nav-row-top { bottom: calc(102px + env(safe-area-inset-bottom)); }
+.bottom-nav.nav-row-bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
