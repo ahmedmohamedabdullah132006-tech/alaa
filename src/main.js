@@ -849,6 +849,7 @@ function dismissWelcome(who) {
       ua: (navigator.userAgent || '').slice(0, 120),
     }).catch(() => {});
   } catch { /* silent */ }
+  if (entryMusicBtn) entryMusicBtn.style.display = 'none'; // welcome screen only
   if (who === 'ahmed') ahmedEntrySession = true;
   else logSectionVisit('messages'); // default section counts once, on her entry
   if (who === 'alaa') waterGarden(); // her entry waters the rose

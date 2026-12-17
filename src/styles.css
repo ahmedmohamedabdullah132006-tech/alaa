@@ -545,3 +545,12 @@ body { padding-bottom:190px; }
 .bottom-nav.nav-row { display:flex; }
 .bottom-nav.nav-row-top { bottom: calc(102px + env(safe-area-inset-bottom)); }
 .bottom-nav.nav-row-bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
+
+/* smaller nav bars; music button top, welcome only */
+.bottom-nav button { font-size:9.5px; padding:2px 1px 1px; }
+.bottom-nav button .ic { width:34px; height:34px; font-size:17px; margin-bottom:1px; }
+.bottom-nav button.active .ic { transform:translateY(-10px) scale(1.15); font-size:20px; }
+.bottom-nav.nav-row-top { bottom: calc(84px + env(safe-area-inset-bottom)); }
+.bottom-nav { padding:6px 4px 5px; }
+#musicToggleBtn { bottom:auto; top: calc(14px + env(safe-area-inset-top)); }
+body { padding-bottom:165px; }
