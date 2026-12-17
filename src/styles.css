@@ -485,3 +485,14 @@ footer a { text-decoration: none; }
 .song-album { display:flex; flex-direction:column; gap:8px; }
 .song-item { text-align:right; padding:10px 14px; border-radius:14px; border:1px solid rgba(var(--accent-rgb),.45); background:rgba(255,255,255,.06); color:inherit; font:inherit; cursor:pointer; }
 .song-item.active { background:rgba(var(--accent-rgb),.25); font-weight:700; }
+
+.bottom-nav button { font-size: 10px; }
+.mailbox-btn { font-size: 90px; background:none; border:none; cursor:pointer; filter: drop-shadow(0 0 16px rgba(255,120,170,.8)); }
+.mailbox-btn.open { animation: jarShake .5s ease; }
+.letter { margin: 16px auto 0; max-width: 420px; background: rgba(255,255,255,.92); color:#7a2b4d; border-radius: 16px; padding: 20px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.letter-text { font-size: 18px; line-height: 1.9; }
+.wheel-wrap { position:relative; width:240px; height:260px; margin: 10px auto; }
+.wheel-pointer { position:absolute; top:0; left:50%; transform:translateX(-50%); font-size:26px; color:#ff4fd8; z-index:2; }
+.wheel { width:240px; height:240px; margin-top:18px; border-radius:50%; border:8px solid rgba(var(--accent-rgb),.7);
+ background: conic-gradient(#ff9ec7 0 45deg,#ffd6e8 45deg 90deg,#ffb3d9 90deg 135deg,#ffe3f0 135deg 180deg,#ff9ec7 180deg 225deg,#ffd6e8 225deg 270deg,#ffb3d9 270deg 315deg,#ffe3f0 315deg 360deg);
+ transition: transform 4s cubic-bezier(.15,.9,.25,1); }

@@ -311,6 +311,26 @@
           <p class="muted" id="bouquetDate"></p>
         </div>
       </section>
+      <section class="view" id="view-mailbox">
+        <div class="card" style="text-align:center">
+          <h2>صندوق البريد الوردي 💌</h2>
+          <p class="muted">في جواب مستنيكي كل يوم يا سندريلا، دوسي على الصندوق وافتحيه ♡</p>
+          <button class="mailbox-btn" id="mailboxBtn" aria-label="صندوق البريد">📮</button>
+          <div class="letter hidden" id="letterBox">
+            <p class="letter-text" id="letterText"></p>
+            <p class="muted">— من أحمد ♡</p>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-wheel">
+        <div class="card" style="text-align:center">
+          <h2>عجلة الحظ 🎡</h2>
+          <p class="muted">لفّي العجلة وشوفي حظك النهاردة يا سندريلا ♡</p>
+          <div class="wheel-wrap"><div class="wheel-pointer">▼</div><div class="wheel" id="wheelEl"></div></div>
+          <button class="btn" id="wheelBtn">لفّي العجلة 🎡</button>
+          <p class="mirror-msg hidden" id="wheelMsg"></p>
+        </div>
+      </section>
     </main>
 
     <footer id="appFooter">صُنع بحب وهدوء — Cinderella ♡</footer>
@@ -319,6 +339,8 @@
       <button data-view="messages" class="active"><span class="ic">💌</span>الرسائل<span class="nav-dot hidden" id="dot-messages"></span></button>
       <button data-view="poems"><span class="ic">🪶</span>كتابات أحمد<span class="nav-dot hidden" id="dot-poems"></span></button>
       <button data-view="garden" ><span class="ic">🌹</span>حديقتنا</button>
+      <button data-view="mailbox"><span class="ic">📮</span>البريد</button>
+      <button data-view="wheel"><span class="ic">🎡</span>الحظ</button>
       <button data-view="photos"><span class="ic">🖼️</span>الصور<span class="nav-dot hidden" id="dot-photos"></span></button>
       <button data-view="themes"><span class="ic">🎨</span>الثيمات</button>
     </nav>

@@ -712,6 +712,8 @@ function playSong(id){
   if(!entryAudio) startEntryMusic();
   if(entryAudio){ entryAudio.src = songSrc(id); entryAudio.volume=1; entryAudio.play().catch(()=>{}); entryMusicStarted=true; }
   renderSongAlbum();
+initMailbox();
+initWheel();
 }
 function renderSongAlbum(){
   const box=$('songAlbum'); if(!box) return;
@@ -1353,6 +1355,46 @@ function initStarJar() {
     const el = $('starJarMsg');
     el.textContent = DAILY_LINES(lines);
     el.classList.remove('hidden');
+  };
+}
+
+// --- mailbox + wheel of fortune (own sections)
+function initMailbox(){
+  const btn=$('mailboxBtn'); if(!btn) return;
+  const letters=[
+    'إلى سندريلا قلبي، وجودك في حياتي أجمل صدفة، وكل يوم بحبك أكتر من اللي قبله.',
+    'يا آلاء، ضحكتك هي الشمس اللي بتنور أيامي، ما تحرمينيش منها أبدًا.',
+    'لو النجوم بتتكلم كانت قالت إنك أجمل ما في السما والأرض.',
+    'ربنا يخليكي ليا يا أغلى الناس، ويحفظ قلبك من كل حزن.',
+    'انتي مش بس حبيبتي، انتي راحتي وطمأنينتي وبيتي.',
+    'كل ما أشوفك بحس إن الدنيا لسه بخير، وإن الحب الحقيقي موجود.',
+    'وعد مني: هفضل جنبك في الفرح قبل الحزن، لآخر العمر.',
+  ];
+  btn.onclick=()=>{
+    btn.classList.remove('open'); void btn.offsetWidth; btn.classList.add('open');
+    $('letterText').textContent=DAILY_LINES(letters);
+    $('letterBox').classList.remove('hidden');
+  };
+}
+function initWheel(){
+  const wheel=$('wheelEl'), btn=$('wheelBtn'); if(!wheel||!btn) return;
+  const prizes=[
+    'حظك النهاردة: دعاء من قلبي ليكي بالسعادة والرضا ♡',
+    'حظك النهاردة: حضن كبير مستنيكي من أحمد 🤗',
+    'حظك النهاردة: انتي أجمل بنت في الدنيا، وده مش حظ ده حقيقة ♡',
+    'حظك النهاردة: وردة حمرا ليكي يا سندريلا 🌹',
+    'حظك النهاردة: يومك هيبقى حلو زي قلبك بالظبط.',
+    'حظك النهاردة: بحبك، ودي أكبر جايزة في العجلة كلها ♡',
+    'حظك النهاردة: ربنا هيحقق لك أمنية قريبة بإذن الله.',
+    'حظك النهاردة: ابتسامتك النهاردة هتنور الدنيا كلها.',
+  ];
+  let deg=0;
+  btn.onclick=()=>{
+    const idx=Math.floor(Math.random()*prizes.length);
+    deg += 1440 + (360 - idx*45) - (deg % 360);
+    wheel.style.transform='rotate('+deg+'deg)';
+    const el=$('wheelMsg'); el.classList.add('hidden');
+    setTimeout(()=>{ el.textContent=prizes[idx]; el.classList.remove('hidden'); }, 4100);
   };
 }
 
