@@ -712,7 +712,7 @@ function todaySong(){
     if(pick && pick.date===today && SONGS.some(x=>x[0]===pick.id)) return pick.id;
   }catch{}
   const day = Math.floor(Date.parse(today+'T00:00:00+02:00')/86400000);
-  return SONGS[((day%SONGS.length)+SONGS.length)%SONGS.length][0];
+  return SONGS[(((day+9)%SONGS.length)+SONGS.length)%SONGS.length][0]; // offset: 2026-12-17 = قمر قمر
 }
 function playSong(id){
   const today = new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
