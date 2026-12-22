@@ -756,6 +756,7 @@ function updateMusicBtn() {
   entryMusicBtn.setAttribute('aria-label', playing ? 'كتم الأغنية' : 'تشغيل الأغنية');
 }
 function startEntryMusic() {
+  if (window.__APP_LOCKED__) return; // temp lock: no entry song behind the lock overlay
   try {
     if (!entryAudio) {
       entryAudio = new Audio(songSrc(todaySong()));
