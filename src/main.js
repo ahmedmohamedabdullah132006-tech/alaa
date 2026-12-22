@@ -2214,7 +2214,6 @@ initHourglass();
 initHeartKey();
 initSoapBubble();
 initLantern();
-initStarJar();
 renderSongAlbum();
 initPuzzle();
 initPhotoTree();
