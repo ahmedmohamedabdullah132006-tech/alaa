@@ -704,3 +704,10 @@ body { padding-bottom:145px; }
 .wish-candle{font-size:72px;background:none;border:none;cursor:pointer;filter:grayscale(1) brightness(.75);transition:filter .4s}
 .wish-candle.lit{filter:drop-shadow(0 0 22px rgba(255,180,60,.95));animation:candleFlicker 1.4s ease-in-out infinite}
 @keyframes candleFlicker{0%,100%{transform:scale(1) rotate(-1.5deg)}50%{transform:scale(1.06) rotate(1.5deg)}}
+
+.bird-stage{position:relative;height:100px;overflow:hidden}
+.msg-bird{font-size:60px;background:none;border:none;cursor:pointer;position:absolute;left:10%;bottom:14px;animation:birdHop 1.8s ease-in-out infinite}
+.bird-letter{font-size:26px;position:absolute;right:-20px;top:8px}
+.msg-bird.fly{animation:birdFly 2.6s ease-in-out}
+@keyframes birdHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes birdFly{0%{left:10%;bottom:14px}45%{left:68%;bottom:52px}100%{left:10%;bottom:14px}}

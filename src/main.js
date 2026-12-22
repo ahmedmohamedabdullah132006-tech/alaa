@@ -734,6 +734,7 @@ initSundial();
 initWell();
 initNileBoat();
 initWishCandle();
+initMsgBird();
 }
 function renderSongAlbum(){
   const box=$('songAlbum'); if(!box) return;
@@ -1505,6 +1506,13 @@ function initWishCandle(){
     if(c.classList.contains('lit')){ c.classList.remove('lit'); el.textContent='طفيتي الشمعة واتمنيتي ♡ '+DAILY_LINES(duas); }
     else { c.classList.add('lit'); el.textContent='الشمعة ولعت تاني بدعاء جديد ليكي يا آلاء 🕯️ '+DAILY_LINES(duas); }
     el.classList.remove('hidden'); };
+}
+
+function initMsgBird(){
+  const b=$('msgBird'); if(!b) return;
+  const lines=['العصفور بيقولك يا آلاء: انتي أجمل خبر في يومي كله 🐦♡','رسالة النهاردة: ربنا يفرح قلبك زي ما فرحتيني بوجودك.','العصفور جابلك دعوة: يا رب احفظ آلاء وبارك في عمرها.','بيقولك: ضحكتك دي رزق، ربنا ما يحرمني منها.','رسالتك النهاردة: انتي سندريلا قلبي، النهاردة وكل يوم.','العصفور بيغني باسمك يا آلاء وبيتمنالك يوم جميل.','من قلبي لقلبك: بحبك وربنا يخليكي ليا يا آلاء ♡'];
+  b.onclick=()=>{ b.classList.remove('fly'); void b.offsetWidth; b.classList.add('fly');
+    setTimeout(()=>{ const el=$('birdMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); },900); };
 }
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
 // photo changes daily at 12 noon Cairo, like Mahra (Ahmed, 2026-12-14)
