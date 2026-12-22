@@ -387,8 +387,9 @@ const SECTION_LABELS = {
   well: '⛲ البير',
   photos: '🖼️ الصور',
   themes: '🎨 الثيمات',
+  rosewheel: '🌹 عجلة الورد',
 };
-const SECTION_ORDER = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes'];
+const SECTION_ORDER = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes', 'rosewheel'];
 let sectionVisitsUnsub = null;
 function renderSectionVisits(visits) {
   const list = $('sectionVisitsList');

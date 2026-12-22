@@ -52,7 +52,7 @@ onAuthStateChanged(auth, (user) => {
 const navButtons = [...document.querySelectorAll('.bottom-nav button')];
 // The section currently on screen; 'messages' is the default view on load.
 let currentSection = 'messages';
-const SECTION_VIEWS = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes'];
+const SECTION_VIEWS = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes', 'rosewheel'];
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const el = $('view-' + name);
@@ -310,23 +310,16 @@ function renderPhotos() {
   photosCache.forEach((p, i) => {
     const src = photoSrc(p);
     if (!src) return;
-    // Every photo shows a dua under it: the stored `caption` when
-    // present, otherwise a deterministic pick by gallery position so
-    // older photos (added before captions) still get one.
-    const caption = (p.caption || '').trim() || captionForIndex(i);
     const fig = document.createElement('figure');
     fig.className = 'photo-item';
     const img = document.createElement('img');
     img.src = src;
     img.alt = 'صورة';
     img.loading = 'lazy';
-    const cap = document.createElement('figcaption');
-    cap.className = 'photo-caption';
-    cap.textContent = caption;
-    fig.append(img, cap);
+    fig.append(img);
     img.onclick = () => {
       $('photoModalImg').src = src;
-      $('photoModalCaption').textContent = caption;
+      $('photoModalCaption').textContent = '';
       const d = photoDate(p);
       $('photoModalMeta').textContent =
         (p.addedBy || (p.by === 'ahmed' ? 'أحمد (الأدمن)' : 'آلاء')) +
@@ -731,7 +724,7 @@ initTrain();
 initBalloon();
 initBridge();
 initSundial();
-initWell();
+initWell(); initRoseWheel();
 initNileBoat();
 initWishCandle();
 initMsgBird();
@@ -1493,6 +1486,15 @@ function initWell(){
 }
 
 
+
+function initRoseWheel(){
+  const w=$('roseWheel'), b=$('roseWheelBtn'); if(!w||!b) return;
+  const lines=['الوردة الحمرا بتقولك: بحبك يا آلاء 🌹','وردة النهاردة دعاء: ربنا يفرح قلبك ويحفظك 🤲','الوردة الوردي بتقول: ضحكتك أجمل من كل الورد 🌸','رسالة الوردة: انتي سندريلا قلبي، النهاردة وكل يوم ♡','الوردة بتقولك: يومك هيبقى حلو زيك بإذن الله 🌷','قلبك يستاهل بستان ورد كله فرح يا آلاء 💗','الوردة الأخيرة بتقول: ربنا ما يحرمني منك أبدًا 💐'];
+  let deg=0;
+  b.onclick=()=>{ deg+=1080+Math.floor(Math.random()*360); w.style.transform='rotate('+deg+'deg)';
+    const el=$('roseWheelMsg'); el.classList.add('hidden');
+    setTimeout(()=>{ el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); },2600); };
+}
 function initNileBoat(){
   const b=$('nileBoat'); if(!b) return;
   const lines=['المركب شايل وردة باسمك يا آلاء وبيقولك: ربنا يروق بالك ويفرح قلبك 🌹','موجة النيل بتدعيلك بيوم هادي وجميل زي ضحكتك.','كل ما المركب يعدي، حبي ليكي بيزيد يا سندريلا ♡','ربنا يجعل طريقك سلس زي مية النيل، من غير تعب ولا حزن.','الوردة اللي على المركب دي انتي: أجمل ما في النيل كله.','يا آلاء، انتي المرسى اللي قلبي بيرتاح عنده.','النهاردة المركب جايبلك خبر حلو بإذن الله، ابتسمي.'];

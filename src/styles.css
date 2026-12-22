@@ -711,3 +711,16 @@ body { padding-bottom:145px; }
 .msg-bird.fly{animation:birdFly 2.6s ease-in-out}
 @keyframes birdHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes birdFly{0%{left:10%;bottom:14px}45%{left:68%;bottom:52px}100%{left:10%;bottom:14px}}
+
+.rosewheel-wrap{position:relative;width:240px;margin:14px auto}
+.rosewheel-pointer{font-size:26px;color:#ff4fd8;text-shadow:0 0 8px #ff4fd8}
+.rosewheel{position:relative;width:240px;height:240px;border-radius:50%;border:8px solid rgba(var(--accent-rgb),.7);background:conic-gradient(#ffd6e8 0 45deg,#fff0f6 45deg 90deg,#ffc2dd 90deg 135deg,#ffe5f1 135deg 180deg,#ffd6e8 180deg 225deg,#fff0f6 225deg 270deg,#ffc2dd 270deg 315deg,#ffe5f1 315deg 360deg);transition:transform 2.6s cubic-bezier(.15,.9,.25,1)}
+.rosewheel span{position:absolute;left:50%;top:50%;font-size:34px;transform-origin:0 0}
+.rosewheel span:nth-child(1){transform:rotate(22deg) translate(78px,-50%)}
+.rosewheel span:nth-child(2){transform:rotate(67deg) translate(78px,-50%)}
+.rosewheel span:nth-child(3){transform:rotate(112deg) translate(78px,-50%)}
+.rosewheel span:nth-child(4){transform:rotate(157deg) translate(78px,-50%)}
+.rosewheel span:nth-child(5){transform:rotate(202deg) translate(78px,-50%)}
+.rosewheel span:nth-child(6){transform:rotate(247deg) translate(78px,-50%)}
+.rosewheel span:nth-child(7){transform:rotate(292deg) translate(78px,-50%)}
+.rosewheel span:nth-child(8){transform:rotate(337deg) translate(78px,-50%)}
