@@ -1,6 +1,6 @@
 // Minimal service worker for Cinderella PWA — caches the app shell.
 // Content (messages/poems/photos) always comes live from Firestore.
-const CACHE = 'alaa-world-v5';
+const CACHE = 'alaa-world-v6';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './admin.html'])).catch(() => {}));
   self.skipWaiting();
