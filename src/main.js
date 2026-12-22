@@ -732,6 +732,8 @@ initBalloon();
 initBridge();
 initSundial();
 initWell();
+initNileBoat();
+initWishCandle();
 }
 function renderSongAlbum(){
   const box=$('songAlbum'); if(!box) return;
@@ -1489,6 +1491,21 @@ function initWell(){
   b.onclick=()=>{ const el=$('wellMsg'); el.textContent='💗 '+DAILY_LINES(lines); el.classList.remove('hidden'); };
 }
 
+
+function initNileBoat(){
+  const b=$('nileBoat'); if(!b) return;
+  const lines=['المركب شايل وردة باسمك يا آلاء وبيقولك: ربنا يروق بالك ويفرح قلبك 🌹','موجة النيل بتدعيلك بيوم هادي وجميل زي ضحكتك.','كل ما المركب يعدي، حبي ليكي بيزيد يا سندريلا ♡','ربنا يجعل طريقك سلس زي مية النيل، من غير تعب ولا حزن.','الوردة اللي على المركب دي انتي: أجمل ما في النيل كله.','يا آلاء، انتي المرسى اللي قلبي بيرتاح عنده.','النهاردة المركب جايبلك خبر حلو بإذن الله، ابتسمي.'];
+  b.onclick=()=>{ b.classList.remove('sail'); void b.offsetWidth; b.classList.add('sail');
+    const el=$('nileMsg'); el.textContent=DAILY_LINES(lines); el.classList.remove('hidden'); };
+}
+function initWishCandle(){
+  const c=$('wishCandle'); if(!c) return;
+  const duas=['ربنا يحققلك أمنيتك يا آلاء ويكتبلك الخير حيث كان 🤲','يا رب احفظ آلاء وبارك في عمرها وصحتها وفرح قلبها.','ربنا يرزقك يا آلاء سعادة ما تنتهيش وطمأنينة ما تزولش.','يا رب اجعل أيام آلاء كلها نور ورضا وبركة.','ربنا يبعد عنك كل هم وحزن يا آلاء ويقربلك كل خير.','يا رب حقق لآلاء ما تتمنى وزيادة من فضلك الكريم.','ربنا يجعل قلبك مطمئن دايمًا يا آلاء وينور طريقك.'];
+  c.onclick=()=>{ const el=$('candleMsg');
+    if(c.classList.contains('lit')){ c.classList.remove('lit'); el.textContent='طفيتي الشمعة واتمنيتي ♡ '+DAILY_LINES(duas); }
+    else { c.classList.add('lit'); el.textContent='الشمعة ولعت تاني بدعاء جديد ليكي يا آلاء 🕯️ '+DAILY_LINES(duas); }
+    el.classList.remove('hidden'); };
+}
 // --- puzzle of her photo: tap two tiles to swap, complete the picture
 // photo changes daily at 12 noon Cairo, like Mahra (Ahmed, 2026-12-14)
 let puzzleSrc = './welcome-bg.jpg';

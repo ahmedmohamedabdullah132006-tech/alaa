@@ -692,3 +692,15 @@ html[data-theme="midnight"] {
 .bottom-nav.nav-row-top { bottom: calc(72px + env(safe-area-inset-bottom)); }
 .bottom-nav { padding:5px 3px 4px; }
 body { padding-bottom:145px; }
+
+.nile-stage{position:relative;height:110px;overflow:hidden}
+.nile-boat{font-size:64px;background:none;border:none;cursor:pointer;position:absolute;left:8%;bottom:22px;animation:boatBob 2.4s ease-in-out infinite}
+.nile-rose{font-size:30px;position:absolute;right:-18px;top:-6px}
+.nile-boat.sail{animation:boatSail 3.2s ease-in-out}
+.nile-waves{position:absolute;left:0;right:0;bottom:0;font-size:22px;opacity:.7;animation:waveMove 3s linear infinite}
+@keyframes boatBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes boatSail{0%{left:8%}55%{left:72%}100%{left:8%}}
+@keyframes waveMove{0%{transform:translateX(0)}50%{transform:translateX(-14px)}100%{transform:translateX(0)}}
+.wish-candle{font-size:72px;background:none;border:none;cursor:pointer;filter:grayscale(1) brightness(.75);transition:filter .4s}
+.wish-candle.lit{filter:drop-shadow(0 0 22px rgba(255,180,60,.95));animation:candleFlicker 1.4s ease-in-out infinite}
+@keyframes candleFlicker{0%,100%{transform:scale(1) rotate(-1.5deg)}50%{transform:scale(1.06) rotate(1.5deg)}}
