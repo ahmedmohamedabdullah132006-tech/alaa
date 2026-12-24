@@ -52,7 +52,7 @@ onAuthStateChanged(auth, (user) => {
 const navButtons = [...document.querySelectorAll('.bottom-nav button')];
 // The section currently on screen; 'messages' is the default view on load.
 let currentSection = 'messages';
-const SECTION_VIEWS = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes', 'rosewheel'];
+const SECTION_VIEWS = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes', 'rosewheel', 'certificate', 'pillowmsg'];
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   const el = $('view-' + name);
@@ -724,7 +724,7 @@ initTrain();
 initBalloon();
 initBridge();
 initSundial();
-initWell(); initRoseWheel();
+initWell(); initRoseWheel(); initCertificate(); initPillowMsg();
 initNileBoat();
 initWishCandle();
 initMsgBird();
@@ -1285,6 +1285,8 @@ function initHourglass() {
 }
 
 // --- key to her heart + soap bubble
+function initCertificate(){ const b=$('certBtn'),c=$('certificateBox'); if(!b||!c) return; b.onclick=()=>{c.classList.remove('cert-open'); void c.offsetWidth; c.classList.add('cert-open');}; }
+function initPillowMsg(){ const b=$('pillowBtn'),m=$('pillowMsg'); if(!b||!m) return; const lines=['صباحك ورد يا سندريلا، ربنا يخلي ضحكتك منورة الدنيا 🌹','نامي مطمنة يا آلاء، دعواتي حواليكي في كل وقت 🤲','انتي أجمل حكاية يا سندريلا، وكل يوم بيكي أحلى 💗','ربنا يحفظك يا آلاء ويبعد عنك كل تعب 🌸','وجودك نعمة يا سندريلا، ربنا يديمها عليا وعليكي ✨','قلبك أبيض يا آلاء، وربنا يجبر خاطرك دايمًا 🌹','تصبحي على خير يا سندريلا، وأحلامك كلها ورد 🌙']; b.onclick=()=>{m.textContent=DAILY_LINES(lines); m.classList.remove('hidden');}; }
 const DAILY_LINES = (arr) => arr[Math.abs(Math.floor(Date.now() / 86400000)) % arr.length];
 function initHeartKey() {
   const btn = $('heartKeyBtn');

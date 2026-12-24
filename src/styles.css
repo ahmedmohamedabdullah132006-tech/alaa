@@ -724,3 +724,18 @@ body { padding-bottom:145px; }
 .rosewheel span:nth-child(6){transform:rotate(247deg) translate(78px,-50%)}
 .rosewheel span:nth-child(7){transform:rotate(292deg) translate(78px,-50%)}
 .rosewheel span:nth-child(8){transform:rotate(337deg) translate(78px,-50%)}
+
+.cert-card{text-align:center;overflow:hidden}
+.cert-float{display:flex;justify-content:center;gap:14px;font-size:28px}
+.cert-float span{animation:certFloat 2.4s ease-in-out infinite}
+.cert-float span:nth-child(2n){animation-delay:.5s}
+@keyframes certFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.certificate{margin:16px auto;padding:28px 20px;max-width:520px;border:4px double #c9962e;border-radius:18px;background:linear-gradient(160deg,#fff8e1,#ffeec2 55%,#fff3d6);color:#5a3d00;box-shadow:0 10px 35px rgba(201,150,46,.35)}
+.certificate h2{color:#8a6100}
+.cert-seal{font-size:54px}
+.cert-text{font-size:19px;line-height:2;font-weight:600}
+.cert-sign{font-size:24px;font-weight:800;color:#8a6100;text-align:left}
+.cert-open{animation:certOpen .9s ease}
+@keyframes certOpen{0%{transform:scale(.85) rotate(-2deg);opacity:.3}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+.pillow-btn{font-size:64px;animation:certFloat 2.6s ease-in-out infinite}

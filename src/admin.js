@@ -388,8 +388,10 @@ const SECTION_LABELS = {
   photos: '🖼️ الصور',
   themes: '🎨 الثيمات',
   rosewheel: '🌹 عجلة الورد',
+  certificate: '🏆 شهادة آلاء',
+  pillowmsg: '💌 رسالة تحت المخدة',
 };
-const SECTION_ORDER = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes', 'rosewheel'];
+const SECTION_ORDER = ['messages', 'poems', 'garden', 'mailbox', 'wheel', 'music', 'compass', 'cloud', 'lamp', 'train', 'balloon', 'bridge', 'sundial', 'well', 'photos', 'themes', 'rosewheel', 'certificate', 'pillowmsg'];
 let sectionVisitsUnsub = null;
 function renderSectionVisits(visits) {
   const list = $('sectionVisitsList');
