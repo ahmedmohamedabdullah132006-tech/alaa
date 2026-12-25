@@ -739,3 +739,11 @@ body { padding-bottom:145px; }
 @keyframes certOpen{0%{transform:scale(.85) rotate(-2deg);opacity:.3}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 
 .pillow-btn{font-size:64px;animation:certFloat 2.6s ease-in-out infinite}
+
+/* equal stacked nav bars, top bar raised a bit (Ahmed 2026-12-25) */
+.bottom-nav.nav-row { height:58px; box-sizing:border-box; padding:5px 3px 4px; align-items:center; }
+.bottom-nav.nav-row button { height:48px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px 1px 1px; font-size:8.5px; line-height:1.15; }
+.bottom-nav.nav-row button .ic { width:29px; height:29px; font-size:15px; margin:0 auto 1px; flex:none; }
+.bottom-nav.nav-row-bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
+.bottom-nav.nav-row-top { bottom: calc(76px + env(safe-area-inset-bottom)); }
+body { padding-bottom:155px; }
